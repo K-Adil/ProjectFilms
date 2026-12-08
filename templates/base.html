@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}ProjectFilms{% endblock %}</title>
+        <link rel="stylesheet" href="/static/css/style.css?v=blue-v2">
+    </head>
+    <body>
+        <header class="header">
+            <div class="nav wrap">
+                <a class="brand" href="/"><span class="brand-icon">▶</span> PROJECT<span>FILMS</span></a>
+                <nav class="navlinks">
+                    <a href="/">Каталог</a>
+                    <a href="/account" data-user hidden>Моя коллекция</a>
+                    <a href="/admin" data-admin hidden>Панель управления</a>
+                </nav>
+                <div class="auth-nav">
+                    <span id="identity" class="muted" hidden></span>
+                    <button data-guest data-auth="login" class="btn ghost">Войти</button>
+                    <button data-guest data-auth="register" class="btn primary">Регистрация</button>
+                    <button data-user id="logout" class="btn ghost" hidden>Выйти</button>
+                </div>
+            </div>
+        </header>
+        <main class="wrap">
+            {% block content %}{% endblock %}
+        </main>
+        <footer class="wrap footer">
+            <a class="brand" href="/">PROJECT<span>FILMS</span></a>
+            <span>© 2026 ProjectFilms · Учебный проект</span>
+        </footer>
+        <dialog id="authDialog">
+            <button class="close" id="authClose" aria-label="Закрыть">×</button>
+            <div class="eyebrow">PROJECTFILMS / АККАУНТ</div>
+            <h2 id="authTitle">Вход</h2>
+            <form id="authForm" class="form">
+                <label id="emailWrap" hidden>Почта<input name="email" type="email" autocomplete="email"></label>
+                <label>Имя пользователя<input name="username" required minlength="3" maxlength="40" autocomplete="username"></label>
+                <label>Пароль<input name="password" type="password" required minlength="8" autocomplete="current-password"></label>
+                <button class="btn primary" id="authSubmit">Войти</button>
+                <p id="authError" class="error" role="alert"></p>
+            </form>
+            <button class="link" id="authSwitch">Создать аккаунт</button>
+        </dialog>
+        <div id="toast" role="status" aria-live="polite" hidden></div>
+        <script type="module" src="/static/js/common.js"></script>
+        {% block scripts %}{% endblock %}
+    </body>
+</html>

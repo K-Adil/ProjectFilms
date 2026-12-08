@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Фильм — ProjectFilms{% endblock %}
+{% block content %}
+    <a class="back" href="/">← В каталог</a>
+    <div id="movieError" role="alert" class="error"></div>
+    <section id="movieContent" hidden>
+        <div class="movie-detail">
+            <div id="detailPoster" class="poster detail-poster"></div>
+            <div>
+                <div class="eyebrow">PROJECTFILMS / ФИЛЬМ</div>
+                <h1 id="movieTitle"></h1>
+                <p class="muted" id="movieMeta"></p>
+                <div id="movieGenres" class="genre-list"></div>
+                <div class="score" id="movieScore"></div>
+                <p id="description" class="description"></p>
+                <div class="actions" data-user hidden>
+                    <button class="btn primary" id="favorite">♡ В избранное</button>
+                    <button class="btn ghost" id="notfavorite">Неинтересно</button>
+                    <button class="btn ghost" id="watched">✓ Просмотрено</button>
+                </div>
+                <form id="ratingForm" class="inline-form" data-user hidden>
+                    <label>Твоя оценка<select name="rating" id="ratingSelect"></select></label>
+                    <button class="btn ghost">Оценить</button>
+                    <small id="criticNote" class="muted" hidden>Роль критика · вес ×10 должен рассчитываться на сервере</small>
+                </form>
+                <p data-guest class="muted">Войди, чтобы оценить фильм и добавить его в коллекцию.</p>
+            </div>
+        </div>
+        <section class="player-section">
+            <div class="section-head">
+                <h2>Смотреть фильм</h2>
+                <span class="muted" id="progressLabel"></span>
+            </div>
+            <div id="playerBox" class="player-box">
+                <video id="player" controls preload="metadata" playsinline hidden></video>
+                <p id="noVideo" class="empty">Видео пока недоступно.</p>
+            </div>
+        </section>
+        <section class="comments">
+            <div class="section-head">
+                <h2>Комментарии</h2>
+            </div>
+            <form id="commentForm" class="form" data-user hidden>
+                <label>Твой комментарий<textarea name="text" maxlength="3000" required placeholder="Что думаешь о фильме?"></textarea></label>
+                <button class="btn primary">Отправить</button>
+            </form>
+            <button data-guest data-auth="login" class="btn ghost">Войти, чтобы написать комментарий</button>
+            <div id="commentsList" class="comment-list"></div>
+        </section>
+    </section>
+{% endblock %}
+{% block scripts %}
+    <script type="module" src="/static/js/movie.js"></script>
+{% endblock %}

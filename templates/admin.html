@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Управление — ProjectFilms{% endblock %}
+{% block content %}
+    <div class="section-head page-heading">
+        <div>
+            <div class="eyebrow">PROJECTFILMS / CONTROL CENTER</div>
+            <h1>Панель управления</h1>
+            <p id="adminIdentity" class="muted"></p>
+        </div>
+        <button id="refreshAdmin" class="btn ghost" data-admin hidden>Обновить</button>
+    </div>
+    <div id="adminGate" class="empty" hidden>Доступ только для администраторов. <a href="/">Вернуться в каталог</a></div>
+    <div id="adminPanel" hidden>
+        <div class="stats" id="stats"></div>
+        <div class="admin-layout">
+            <aside class="tabs vertical" id="adminTabs">
+                <button class="btn ghost active" data-tab="movies">Фильмы</button>
+                <button class="btn ghost" data-tab="genres">Жанры</button>
+                <button class="btn ghost" data-tab="users">Пользователи</button>
+                <button class="btn ghost" data-tab="comments">Комментарии</button>
+                <button class="btn ghost" data-tab="userlogs">Логи пользователей</button>
+                <button class="btn ghost" data-tab="newadmin" data-super hidden>Создать админа</button>
+                <button class="btn ghost" data-tab="adminlogs" data-super hidden>Логи администраторов</button>
+            </aside>
+            <div class="admin-main">
+                <section data-panel="movies">
+                    <div class="section-head">
+                        <h2>Управление фильмами</h2>
+                        <button class="btn primary" id="addMovie">+ Добавить фильм</button>
+                    </div>
+                    <form id="movieForm" class="panel form" hidden>
+                        <h3 id="movieFormTitle">Новый фильм</h3>
+                        <input type="hidden" name="id">
+                        <div class="form-grid">
+                            <label>Название<input name="title" required maxlength="40"></label>
+                            <label>Год<input name="release_year" type="number" min="1888" max="2100" required></label>
+                            <label>Страна<input name="country" required></label>
+                            <label>Длительность (мин)<input name="duration" type="number" min="1" required></label>
+                            <label>URL постера<input name="poster_url" placeholder="/static/images/film.jpg" required></label>
+                            <label>URL видео<input name="video_url" placeholder="/static/videos/film.mp4" required></label>
+                        </div>
+                        <fieldset id="movieGenreField" disabled><legend>Жанры фильма</legend><div id="movieGenreChoices" class="genre-choices"></div><p id="movieGenreStatus" class="muted"></p></fieldset>
+                        <label>Описание<textarea name="description" minlength="3" required></textarea></label>
+                        <p class="muted">Можно указать прямую ссылку или путь к своему файлу в static. Загрузка файла с компьютера здесь не используется.</p>
+                        <div class="actions">
+                            <button class="btn primary">Сохранить</button>
+                            <button id="cancelMovie" type="button" class="btn ghost">Отмена</button>
+                        </div>
+                    </form>
+                    <div id="adminMovies" class="table-wrap"></div>
+                    <div class="pagination">
+                        <button id="adminPrev" class="btn ghost">←</button>
+                        <span id="adminPage"></span>
+                        <button id="adminNext" class="btn ghost">→</button>
+                    </div>
+                </section>
+                <section data-panel="genres" hidden>
+                    <h2>Управление жанрами</h2>
+                    <form id="genreForm" class="panel inline-form">
+                        <label>Название жанра<input name="name" required maxlength="100"></label>
+                        <button class="btn primary">Добавить жанр</button>
+                    </form>
+                    <div id="adminGenres" class="table-wrap"></div>
+                </section>
+                <section data-panel="users" hidden>
+                    <h2>Пользователи</h2>
+                    <div id="adminUsers" class="table-wrap"></div>
+                    <form id="banForm" class="panel inline-form">
+                        <label>ID пользователя<input type="number" name="id" min="1" required></label>
+                        <button class="btn danger">Заблокировать</button>
+                    </form>
+                    <form id="roleForm" data-super hidden class="panel inline-form">
+                        <label>ID пользователя<input name="id" type="number" min="1" required></label>
+                        <label>Новая роль<select name="role"><option value="user">User</option><option value="critic">Critic</option><option value="admin">Admin</option></select></label>
+                        <button class="btn primary">Изменить роль</button>
+                    </form>
+                </section>
+                <section data-panel="comments" hidden>
+                    <h2>Комментарии</h2>
+                    <div id="adminComments" class="table-wrap"></div>
+                    <form id="deleteCommentForm" class="panel inline-form">
+                        <label>ID комментария<input name="id" type="number" min="1" required></label>
+                        <button class="btn danger">Удалить</button>
+                    </form>
+                </section>
+                <section data-panel="userlogs" hidden>
+                    <h2>Логи пользователей</h2>
+                    <div id="userLogs" class="table-wrap"></div>
+                </section>
+                <section data-panel="adminlogs" hidden>
+                    <h2>Логи администраторов</h2>
+                    <div id="adminLogs" class="table-wrap"></div>
+                </section>
+                <section data-panel="newadmin" hidden>
+                    <h2>Создать администратора</h2>
+                    <form id="newAdminForm" class="form panel">
+                        <label>Почта<input name="email" type="email" required></label>
+                        <label>Имя пользователя<input name="username" minlength="3" maxlength="40" required></label>
+                        <label>Пароль<input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
+                        <button class="btn primary">Создать администратора</button>
+                    </form>
+                </section>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+{% block scripts %}
+    <script type="module" src="/static/js/admin.js"></script>
+{% endblock %}

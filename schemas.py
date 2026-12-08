@@ -1,0 +1,29 @@
+from pydantic import BaseModel, Field, EmailStr
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=3,max_length=40)
+    password: str = Field(min_length=8)
+
+class RegisterRequest(BaseModel):
+    email: EmailStr
+    username: str = Field(min_length=3,max_length=40)
+    password: str = Field(min_length=8)
+class CommentPost(BaseModel):
+    text: str = Field(min_length=1, max_length=3000)
+
+class AdminCreater(BaseModel):
+    email: EmailStr
+    username: str = Field(min_length=3,max_length=40)
+    password: str = Field(min_length=8)
+
+class InsertNewMovie(BaseModel):
+    title: str = Field(min_length=1,max_length=40)
+    description: str = Field(min_length=3)
+    release_year: int
+    country: str
+    duration: int
+    poster_url: str
+    video_url: str
+
+class WatchProgress(BaseModel):
+    progress: int = Field(ge=0, le=100)

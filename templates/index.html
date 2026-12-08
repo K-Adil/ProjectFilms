@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Каталог — ProjectFilms{% endblock %}
+{% block content %}
+    <section class="hero">
+        <div class="hero-copy">
+            <div class="eyebrow">ТВОЙ ЛИЧНЫЙ КИНОТЕАТР</div>
+            <h1>Большое кино.<br><span>Без лишнего шума.</span></h1>
+            <p>Открывай новые истории, оценивай фильмы и собирай собственную коллекцию.</p>
+            <a class="btn primary" href="#catalog">Смотреть каталог ↓</a>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+            <div class="orbit"></div>
+            <div class="play-art">▶</div>
+            <div class="film-strip"></div>
+            <span>01 / CINEMA COLLECTION</span>
+        </div>
+    </section>
+    <section id="catalog">
+        <div class="section-head">
+            <div>
+                <div class="eyebrow">01 / КАТАЛОГ</div>
+                <h2>Все фильмы</h2>
+            </div>
+            <span class="muted" id="catalogStatus" aria-live="polite"></span>
+        </div>
+        <form id="filters" class="filters">
+            <label class="grow">Название<input name="title" placeholder="Поиск фильма…" type="search"></label>
+            <label>Год<input name="year" type="number" min="1888" max="2100" placeholder="Любой"></label>
+            <label>Жанр<select name="genre_id" id="genreFilter" disabled><option value="">Все жанры</option></select><small id="genreFilterStatus" class="muted"></small></label>
+            <label>Сортировка<select name="sort"><option value="desc">Сначала новые</option><option value="asc">Сначала старые</option></select></label>
+            <button class="btn primary">Найти</button>
+            <button type="reset" class="btn ghost">Сбросить</button>
+        </form>
+        <div id="movieList" class="movie-grid" aria-live="polite"></div>
+        <div class="pagination">
+            <button id="prev" class="btn ghost">← Назад</button>
+            <span id="pageNumber">Страница 1</span>
+            <button id="next" class="btn ghost">Вперёд →</button>
+        </div>
+    </section>
+{% endblock %}
+{% block scripts %}
+    <script type="module" src="/static/js/catalog.js"></script>
+{% endblock %}

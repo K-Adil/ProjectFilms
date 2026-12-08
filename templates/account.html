@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Моя коллекция — ProjectFilms{% endblock %}
+{% block content %}
+    <div class="section-head page-heading">
+        <div>
+            <div class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</div>
+            <h1>Моя коллекция</h1>
+            <p id="accountInfo" class="muted"></p>
+        </div>
+    </div>
+    <div id="accountGate" class="empty" hidden>Войди в аккаунт, чтобы увидеть свою коллекцию. <button class="btn primary" data-auth="login">Войти</button></div>
+    <section id="accountPanel" hidden>
+        <div class="tabs" id="collectionTabs">
+            <button class="btn ghost active" data-collection="favorites">Избранное</button>
+            <button class="btn ghost" data-collection="notfavorites">Неинтересно</button>
+            <button class="btn ghost" data-collection="watched">Просмотрено</button>
+            <button class="btn ghost" data-collection="history">История просмотров</button>
+        </div>
+        <div class="movie-grid" id="collectionList"></div>
+    </section>
+{% endblock %}
+{% block scripts %}
+    <script type="module" src="/static/js/account.js"></script>
+{% endblock %}
