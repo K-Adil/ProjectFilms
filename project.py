@@ -418,7 +418,7 @@ def PutProgress(movie_id: int , data: WatchProgress, user = Depends(GetCurrectUs
     finally:
         conn.close()
 
-@app.get("/movies/{id}/genres")
+@app.get("/movies/{movie_id}/genres")
 def GetGenres(movie_id:int):
     conn = get_connection()
     try:
@@ -427,11 +427,34 @@ def GetGenres(movie_id:int):
         ishave = cursor.fetchone()
         if ishave is None:
             raise HTTPException(status_code=404)
-        cursor.execute("SELECT g.id g.name FROM movies_genres mg JOIN genres g g.id = mg.genre_id JOIN movies m ON m.id = mg.movie_id WHERE mg.movie_id = %s",(movie_id,))
+        cursor.execute("SELECT g.id, g.name FROM movies_genres mg JOIN genres g ON g.id = mg.genre_id WHERE mg.movie_id = %s",(movie_id,))
         genres = cursor.fetchall()
         return[{"id":i[0],"genres":i[1]} for i in genres]
     except Exception:
         raise HTTPException(status_code=401)
+    finally:
+        conn.close()
+
+@app.patch("/admin/movies/{movie_id}/edit")
+def EditMoviePatch(movie_id:int, data = InsertNewMovie ,admin = Depends(AdminVerify)):
+    if data.duration <=0 or data.release_year<=1700 or data.release_year>2050:
+        raise HTTPException(status_code=422)
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("UPDATE movies SET title = %s, description = %s, release_year=%s,country=%s,duration=%s,video_url=%s,poster_url=%s WHERE id = %s RETURNING id",
+                       (data.title,data.description,data.release_year,data.country,data.duration,data.video_url,data.poster_url, movie_id))
+        ishave = cursor.fetchone()
+        if ishave is None:
+            raise HTTPException(status_code=404, detail="Фильм не найден")
+        now = datetime.now(timezone.utc).isoformat()
+        cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
+                       (admin["id"],"edit","movie",movie_id,now))
+        conn.commit()
+        return {"message":"Фильма обновлен","id":movie_id}
+    except:
+        conn.rollback()
+        raise HTTPException(status_code=403)
     finally:
         conn.close()
 

@@ -52,7 +52,7 @@ def Register(email,username,password):
         user_id = cursor.fetchone()[0]
 
         token = CreateAccessToken(user_id,"user")
-        now = datetime.now(timezone.utc).isoformat()
+        
         cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
                        (user_id,"Register","user",now))
         conn.commit()
@@ -127,10 +127,10 @@ def BanUser(admin, user_id):
             raise HTTPException(status_code=401, detail="Нельзя заблокировать супер-администратора")
         if admin_role == "admin" and user_role == "admin":
             raise HTTPException(status_code=401, detail="Администратор не может банить другого администратора")
-        datanow = datetime.now().strftime("%d %H:%M")
+        now = datetime.now(timezone.utc).isoformat()
         cursor.execute("UPDATE users SET ban = TRUE WHERE id = %s",(user_id,))
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
-                       (admin,"Ban",user_role,user_id,datanow))
+                       (admin,"Ban",user_role,user_id,now))
         conn.commit()
         return {"message": "Пользователь заблокирован"}
 
@@ -199,9 +199,9 @@ def ChangeRole(admin_id, user_id, role):
         if ishave[1] == role:
             raise HTTPException(status_code=401, detail="У пользователя уже такая роль")
         cursor.execute("UPDATE users SET role = %s WHERE id = %s",(role,user_id))
-        datanow = datetime.now().strftime("%d %H:%M")
+        now = datetime.now(timezone.utc).isoformat()
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
-                    (admin_id,f"Change role to {role}",ishave[1],user_id,datanow))
+                    (admin_id,f"Change role to {role}",ishave[1],user_id,now))
         conn.commit()
         return {
             "message": "Роль пользователя успешно изменена",
@@ -245,9 +245,9 @@ def DeleteMovie(admin,movie_id):
         if ishave is None:
             raise HTTPException(status_code=404)
         cursor.execute("DELETE FROM movies WHERE id = %s",(movie_id,))
-        datanow = datetime.now().strftime("%d %H:%M")
+        now = datetime.now(timezone.utc).isoformat()
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
-                    (admin,"Delete movie","movie",movie_id,datanow))
+                    (admin,"Delete movie","movie",movie_id,now))
         conn.commit()
         conn.commit()
     except Exception:
@@ -274,11 +274,11 @@ def DeleteCommentUser(admin,comment_id):
         if ishave is None:
             raise HTTPException(status_code=404)
                 
-        datanow = datetime.now().strftime("%d %H:%M")
+        now = datetime.now(timezone.utc).isoformat()
         cursor.execute("DELETE from comments WHERE id = %s",(comment_id))
 
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
-                       (admin,"delete","comment",comment_id,datanow))
+                       (admin,"delete","comment",comment_id,now))
         conn.commit()
         return {"message": "Комментарий удален"}
 
@@ -306,11 +306,9 @@ def InsertNewMovies(admin,title,description,release_year,country,duration,poster
         cursor.execute("INSERT INTO movies(title, description, release_year, country,duration, created_at,poster_url,video_url) VALUES (%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id",
                        (title,description,release_year,country,duration,datanow,poster_url,video_url))
         movie_id = cursor.fetchone()[0]
-        datanow = datetime.now().strftime("%d %H:%M")
-
-
+        now = datetime.now(timezone.utc).isoformat()
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
-                       (admin,"insert","movie",movie_id,datanow))
+                       (admin,"insert","movie",movie_id,now))
         conn.commit()
         return {
             "id": movie_id,
