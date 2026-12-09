@@ -122,7 +122,7 @@ def Pagination(page:int, limit:int = 10):
         conn.close()
 
 @app.get("/movies/catalog")
-def CatalogFilms(title: str = None,year: int = None,sort: str = "asc",page: int = 1,limit: int = 10):
+def CatalogFilms(title: str = None,year: int = None,sort: str = "asc",page: int = 1,limit: int = 10, genre_id: int = None):
     if page < 1 or limit < 1:
         raise HTTPException(status_code=400)
     conn = get_connection()
@@ -137,6 +137,9 @@ def CatalogFilms(title: str = None,year: int = None,sort: str = "asc",page: int 
         if year is not None:
             conditions.append("release_year = %s")
             params.append(year)
+        if genre_id is not None:
+            conditions.append("EXISTS (SELECT 1 FROM movies_genres mg WHERE mg.movie_id = movies.id AND mg.genre_id = %s)")
+            params.append(genre_id)
         where = ""
         if conditions:
             where = " WHERE " + " AND ".join(conditions)
@@ -218,7 +221,7 @@ def PostNewMovie(data:InsertNewMovie, admin=Depends(AdminVerify)):
         raise HTTPException(status_code=403)
     try:
         movie = InsertNewMovies(admin["id"],data.title,data.description,data.release_year,data.country,data.duration,data.poster_url,data.video_url) 
-        genre = InsertGenresToMovie(movie["id"],data.genres)
+        InsertGenresToMovie(movie["id"],data.genres)
         return movie
     except Exception as s:
         raise s
@@ -245,7 +248,7 @@ def GetMovie(movie_id:int):
                 "video_url": movie[7],
                 "avg":rating["avg_rating"],
                 "users_ratings":rating["users"],
-                "genre":genre}
+                "genres":[g[0] for g in genre]}
 
     finally:
         conn.close()
@@ -434,9 +437,21 @@ def GetGenres(movie_id:int):
             raise HTTPException(status_code=404)
         cursor.execute("SELECT g.id, g.name FROM movies_genres mg JOIN genres g ON g.id = mg.genre_id WHERE mg.movie_id = %s",(movie_id,))
         genres = cursor.fetchall()
-        return[{"id":i[0],"genres":i[1]} for i in genres]
+        return[{"id":i[0],"name":i[1]} for i in genres]
     except Exception:
         raise HTTPException(status_code=401)
+    finally:
+        conn.close()
+@app.get("/genres")
+def GetAllGenres():
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT id, name FROM genres")
+        genres = cursor.fetchall()
+        return [{"id":i[0],"name":i[1]}for i in genres]
+    except Exception:
+        raise HTTPException(status_code=400)
     finally:
         conn.close()
 
@@ -449,6 +464,7 @@ def EditMoviePatch(movie_id:int, data: InsertNewMovie ,admin = Depends(AdminVeri
         cursor = conn.cursor()
         cursor.execute("UPDATE movies SET title = %s, description = %s, release_year=%s,country=%s,duration=%s,video_url=%s,poster_url=%s WHERE id = %s RETURNING id",
                        (data.title,data.description,data.release_year,data.country,data.duration,data.video_url,data.poster_url, movie_id))
+        cursor.execute("UPDATE movies_genres SET genre_id = %s")
         ishave = cursor.fetchone()
         if ishave is None:
             raise HTTPException(status_code=404, detail="Фильм не найден")
