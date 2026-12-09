@@ -376,7 +376,7 @@ def FavMovie(user_id,movie_id):
         if isfav is not None:
             cursor.execute("DELETE FROM notfavorites WHERE user_id = %s AND movie_id = %s",(user_id,movie_id))
         datanow = datetime.now(timezone.utc).isoformat()
-        cursor.execute("INSERT INTO favorites(user_id, movie_id, created_at) VALUES (%s,%s,%s) ON CONFLICT (user_id, movie_id) DO NOTHING RETURNING id ",
+        cursor.execute("INSERT INTO favorites(user_id, movie_id, created_at) VALUES (%s,%s,%s) ON CONFLICT (user_id, movie_id) DO UPDATE SET created_at = EXCLUDED.created_at RETURNING id ",
                        (user_id,movie_id,datanow))
         id = cursor.fetchone()[0]
         now = datetime.now(timezone.utc).isoformat()
@@ -412,7 +412,7 @@ def NotFavMovie(user_id,movie_id):
         if isfav is not None:
             cursor.execute("DELETE FROM favorites WHERE user_id = %s AND movie_id = %s",(user_id,movie_id))
         datanow = datetime.now(timezone.utc).isoformat()
-        cursor.execute("INSERT INTO notfavorites(user_id, movie_id, created_at) VALUES (%s,%s,%s) ON CONFLICT (user_id, movie_id) DO NOTHING  RETURNING id",
+        cursor.execute("INSERT INTO notfavorites(user_id, movie_id, created_at) VALUES (%s,%s,%s) ON CONFLICT (user_id, movie_id) DO UPDATE SET created_at = EXCLUDED.created_at RETURNING id",
                        (user_id,movie_id,datanow))
         id = cursor.fetchone()[0]
         now = datetime.now(timezone.utc).isoformat()
@@ -451,4 +451,24 @@ def Statistic(movie_id):
     finally:
         conn.close()
 
+
+def InsertGenresToMovie(movie_id,genres:list):
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT id FROM movies WHERE id = %s",(movie_id,))
+        ishave = cursor.fetchone()
+        if ishave is None:
+            raise HTTPException(status_code=404)
+        for genre in genres:
+            cursor.execute("INSERT INTO movies_genres(movie_id,genre_id) VALUES(%s,%s)",(movie_id,genre))
+        conn.commit()
+    except HTTPException:
+        conn.rollback()
+        raise HTTPException(status_code=400)
+    except Exception:
+        conn.rollback()
+        raise HTTPException(status_code=401)
+    finally:
+        conn.close()
 

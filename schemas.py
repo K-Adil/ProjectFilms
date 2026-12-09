@@ -24,6 +24,10 @@ class InsertNewMovie(BaseModel):
     duration: int
     poster_url: str
     video_url: str
-
+    genres: list[int] = Field(default_factory=list)
+    
 class WatchProgress(BaseModel):
     progress: int = Field(ge=0, le=100)
+
+
+    

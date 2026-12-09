@@ -6,7 +6,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from pwdlib import PasswordHash
 from datetime import datetime, timezone
 from schemas import LoginRequest, RegisterRequest, CommentPost, AdminCreater, InsertNewMovie, WatchProgress
-from classim import Login, Register, CreateUserAdmin, BanUser, WatchLogsAdmin, WatchLogsUsers, ChangeRole, AdminVerify, SuperAdminVerify, DeleteMovie, DeleteCommentUser, InsertNewMovies, RatingsMovie, FavMovie, NotFavMovie, Statistic
+from classim import Login, Register, CreateUserAdmin, BanUser, WatchLogsAdmin, WatchLogsUsers, ChangeRole, AdminVerify, SuperAdminVerify, DeleteMovie, DeleteCommentUser, InsertNewMovies, RatingsMovie, FavMovie, NotFavMovie, Statistic, InsertGenresToMovie
 import os
 from bd import get_connection, create_table
 from autification import GetCurrectUser, LogOut
@@ -217,7 +217,9 @@ def PostNewMovie(data:InsertNewMovie, admin=Depends(AdminVerify)):
     if admin is None:
         raise HTTPException(status_code=403)
     try:
-        return InsertNewMovies(admin["id"],data.title,data.description,data.release_year,data.country,data.duration,data.poster_url,data.video_url)
+        movie = InsertNewMovies(admin["id"],data.title,data.description,data.release_year,data.country,data.duration,data.poster_url,data.video_url) 
+        genre = InsertGenresToMovie(movie["id"],data.genres)
+        return movie
     except Exception as s:
         raise s
 
@@ -226,8 +228,10 @@ def GetMovie(movie_id:int):
     conn = get_connection()
     try:
         cursor = conn.cursor()
-        cursor.execute("""SELECT id, title, description, release_year,country, duration, poster_url, video_url FROM movies WHERE id = %s""", (movie_id,))
+        cursor.execute("SELECT id, title, description, release_year,country, duration, poster_url, video_url FROM movies WHERE id = %s", (movie_id,))
         movie = cursor.fetchone()
+        cursor.execute("SELECT g.name FROM genres g JOIN movies_genres m ON m.genre_id = g.id WHERE m.movie_id = %s",(movie_id,))
+        genre = cursor.fetchall()
         if movie is None:
             raise HTTPException(status_code=404,detail="Фильм не найден")
         rating = Statistic(movie_id)
@@ -240,7 +244,8 @@ def GetMovie(movie_id:int):
                 "poster_url": movie[6],
                 "video_url": movie[7],
                 "avg":rating["avg_rating"],
-                "users_ratings":rating["users"]}
+                "users_ratings":rating["users"],
+                "genre":genre}
 
     finally:
         conn.close()
@@ -436,7 +441,7 @@ def GetGenres(movie_id:int):
         conn.close()
 
 @app.patch("/admin/movies/{movie_id}/edit")
-def EditMoviePatch(movie_id:int, data = InsertNewMovie ,admin = Depends(AdminVerify)):
+def EditMoviePatch(movie_id:int, data: InsertNewMovie ,admin = Depends(AdminVerify)):
     if data.duration <=0 or data.release_year<=1700 or data.release_year>2050:
         raise HTTPException(status_code=422)
     conn = get_connection()
@@ -452,9 +457,12 @@ def EditMoviePatch(movie_id:int, data = InsertNewMovie ,admin = Depends(AdminVer
                        (admin["id"],"edit","movie",movie_id,now))
         conn.commit()
         return {"message":"Фильма обновлен","id":movie_id}
-    except:
+    except Exception:
         conn.rollback()
-        raise HTTPException(status_code=403)
+        raise HTTPException(status_code=404)
+    except HTTPException:
+        conn.rollback()
+        raise HTTPException(status_code=400)
     finally:
         conn.close()
 
