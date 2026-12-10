@@ -70,3 +70,15 @@ def LogOut(token,user):
         raise HTTPException(status_code=401, detail="токен просрочен")
     finally:
         conn.close()
+
+def AdminVerify(user=Depends(GetCurrectUser)):
+    if user["role"] in ("admin","super_admin"):
+        return user
+    else:
+        raise HTTPException(status_code=403)
+    
+def SuperAdminVerify(user=Depends(GetCurrectUser)):
+    if user["role"] == "super_admin":
+        return user
+    else:
+        raise HTTPException(status_code=403)
