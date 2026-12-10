@@ -3,7 +3,7 @@ from fastapi.security import OAuth2PasswordBearer
 from datetime import datetime, timedelta, timezone
 import jwt
 import os
-from bd import get_connection
+from database.bd import get_connection
 SECRET_KEY = os.environ["JWT_SECRET_KEY"]
 ALGORITHM = "HS256"
 oauth2 = OAuth2PasswordBearer(tokenUrl="/token")

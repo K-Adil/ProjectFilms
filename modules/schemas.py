@@ -8,6 +8,7 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     username: str = Field(min_length=3,max_length=40)
     password: str = Field(min_length=8)
+
 class CommentPost(BaseModel):
     text: str = Field(min_length=1, max_length=3000)
 
@@ -24,10 +25,13 @@ class InsertNewMovie(BaseModel):
     duration: int
     poster_url: str
     video_url: str
-    genres: list[int] = Field(default_factory=list)
-    
+    genre_ids: list[int] = Field(default_factory=list)
+
 class WatchProgress(BaseModel):
     progress: int = Field(ge=0, le=100)
 
-
+class UpdateGenresMovie(BaseModel):
+    genres: list[int] = Field(default_factory=list)
     
+class GenresInsert(BaseModel):
+    name: str = Field(min_length=1)

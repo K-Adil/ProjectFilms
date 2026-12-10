@@ -1,7 +1,7 @@
 from fastapi import HTTPException, Depends
 from datetime import datetime, timezone
-from bd import get_connection
-from autification import GetCurrectUser, CreateAccessToken
+from database.bd import get_connection
+from core.autification import GetCurrectUser, CreateAccessToken
 from pwdlib import PasswordHash
 
 password_hash = PasswordHash.recommended()

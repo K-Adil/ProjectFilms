@@ -1,10 +1,5 @@
 import psycopg2
-import os 
-host = os.environ["HOST"]
-port = os.environ["PORT"]
-database = os.environ["DATABASEFILMS"]
-user = os.environ["USER"]
-password = os.environ["DBPASSWORD"]
+from core.config import host,port,database,user,password
 
 def get_connection():
     conn = psycopg2.connect(host = host, port = port, database = database, user=user, password =password)
@@ -31,7 +26,9 @@ def create_table():
             release_year INTEGER,
             country TEXT,
             duration INTEGER,
-            created_at TEXT)""")
+            created_at TEXT,
+            poster_url TEXT,
+            video_url TEXT)""")
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS genres(
             id SERIAL PRIMARY KEY,
@@ -40,7 +37,8 @@ def create_table():
         CREATE TABLE IF NOT EXISTS movies_genres(
             id SERIAL PRIMARY KEY,
             movie_id INTEGER REFERENCES movies(id) ON DELETE CASCADE,
-            genre_id INTEGER REFERENCES genres(id) ON DELETE CASCADE)""")
+            genre_id INTEGER REFERENCES genres(id) ON DELETE CASCADE,
+            UNIQUE(movie_id, genre_id))""")
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS comments(
             id SERIAL PRIMARY KEY,
