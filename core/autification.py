@@ -4,8 +4,9 @@ from datetime import datetime, timedelta, timezone
 import jwt
 import os
 from database.bd import get_connection
-SECRET_KEY = os.environ["JWT_SECRET_KEY"]
-ALGORITHM = "HS256"
+from pwdlib import PasswordHash
+from core.config import SECRET_KEY,ALGORITHM,password_hash
+
 oauth2 = OAuth2PasswordBearer(tokenUrl="/token")
 def CreateAccessToken(user_id, role):
     expire = datetime.now(timezone.utc) + timedelta(minutes=30)
@@ -82,3 +83,68 @@ def SuperAdminVerify(user=Depends(GetCurrectUser)):
         return user
     else:
         raise HTTPException(status_code=403)
+
+def Login(username,password):
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT id, email, role,ban,password FROM users WHERE username = %s",(username,))
+        ishave = cursor.fetchone()
+        if ishave is None:
+            raise HTTPException(status_code=401, detail="Такого юзера не существует")
+        if password_hash.verify(password, ishave[4]):
+            if ishave[3]:
+                raise HTTPException(status_code=401, detail="Ваш аккаунт заблокирован")
+            token = CreateAccessToken(ishave[0],ishave[2])
+            now = datetime.now(timezone.utc).isoformat()
+            cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
+                       (ishave[0],"Login",ishave[2],now))
+            conn.commit()
+            return {
+                "id": ishave[0],
+                "email": ishave[1],
+                "username": username,
+                "role": ishave[2],
+                "access_token": token,
+                "token_type": "bearer"}
+        else:
+            raise HTTPException(status_code=401, detail="Неправильный пароль или юзер")
+    except:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+def Register(email,username,password):
+    conn = get_connection()
+    now = datetime.now(timezone.utc).isoformat()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT id, email, role FROM users WHERE email = %s or username = %s",(email,username))
+        ishave = cursor.fetchone()
+        if ishave is not None:
+            raise ValueError("Такая почта или имя уже существует")
+        hashed_password = password_hash.hash(password)
+        
+        cursor.execute("INSERT INTO users(email,password,username,role,ban,created_at) VALUES (%s,%s,%s,%s,%s,%s) RETURNING id",(email,hashed_password,username,"user",False,now))
+        user_id = cursor.fetchone()[0]
+
+        token = CreateAccessToken(user_id,"user")
+        
+        cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
+                       (user_id,"Register","user",now))
+        conn.commit()
+        return {
+            "id": user_id,
+            "email": email,
+            "username": username,
+            "role": "user",
+            "created_at": now,
+            "access_token": token,
+            "token_type": "bearer"}
+    
+    except Exception:
+        conn.rollback()
+        raise 
+    finally:
+        conn.close()

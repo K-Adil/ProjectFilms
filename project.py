@@ -3,12 +3,18 @@ from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from fastapi.security import OAuth2PasswordBearer
 from fastapi.security import OAuth2PasswordRequestForm
-from datetime import datetime, timezone
 from modules.schemas import LoginRequest, RegisterRequest, CommentPost, AdminCreater, InsertNewMovie, WatchProgress, UpdateGenresMovie, GenresInsert
-from repository.classim import Login, Register, CreateUserAdmin, BanUser, WatchLogsAdmin, WatchLogsUsers, ChangeRole, DeleteMovie, DeleteCommentUser, InsertNewMovies, RatingsMovie, FavMovie, NotFavMovie, Statistic, InsertGenresToMovie,SearchFilm, FilterFilms, SortFilms, Pagination, CatalogFilms,PostComment,ShowMovie,CommentView,Collection,UserListAll,CommentsListAll,select_progress,progress_insert,select_genres,select_all_genres,update_movies
-from database.bd import get_connection, create_table
-from core.autification import GetCurrectUser, LogOut, AdminVerify, SuperAdminVerify
-
+from repository.classim import SearchFilm, FilterFilms, SortFilms, Pagination, CatalogFilms,Collection,select_progress,progress_insert
+from database.bd import create_table
+from core.autification import GetCurrectUser, LogOut, AdminVerify, SuperAdminVerify, Login, Register
+from modules.comments.comments import DeleteCommentUser,PostComment,CommentView, CommentsListAll
+from modules.user.user import BanUser, ChangeRole
+from modules.movies.movie import DeleteMovie, InsertNewMovies, ShowMovie
+from modules.genre.genre import select_genres,select_all_genres,update_movies,insert_to_movie_genre,insert_genre,delete_genres,update_genres,InsertGenresToMovie
+from modules.ratings.rating import RatingsMovie
+from modules.admin.admin import WatchLogsAdmin, WatchLogsUsers, CreateUserAdmin, UserListAll
+from modules.favorite_notfavorite.favorite import FavMovie
+from modules.favorite_notfavorite.notfavorite import NotFavMovie
 
 app = FastAPI()
 app.mount("/static",StaticFiles(directory="static"),name="static")
@@ -308,7 +314,7 @@ def GetAllGenres():
 
 @app.patch("/admin/movies/{movie_id}/edit")
 def EditMoviePatch(movie_id:int, data: InsertNewMovie ,admin = Depends(AdminVerify)):
-    if data is None:
+    if admin is None:
         raise HTTPException(status_code=403)
     try:
         return update_movies(movie_id, data ,admin)
@@ -317,82 +323,36 @@ def EditMoviePatch(movie_id:int, data: InsertNewMovie ,admin = Depends(AdminVeri
 
 @app.put("/admin/movies/{movie_id}/genres")
 def EditMovieGenresPatch(movie_id:int, data: UpdateGenresMovie ,admin = Depends(AdminVerify)):
-    conn = get_connection()
+    if admin is None:
+        raise HTTPException(status_code=403)
     try:
-        cursor = conn.cursor()
-        cursor.execute("SELECT id FROM movies WHERE id = %s",(movie_id,))
-        ishave = cursor.fetchone()
-        if ishave is None:
-            raise HTTPException(status_code=404)
-        cursor.execute("DELETE FROM movies_genres WHERE movie_id = %s",(movie_id,))
-        for genre in set(data.genres):
-            cursor.execute("INSERT INTO movies_genres(genre_id,movie_id) VALUES(%s,%s)",(genre,movie_id))
-        conn.commit()
-        return {"movie_id":movie_id, "genres_id":data.genres, "message": "success"}
-    except Exception:
-        conn.rollback()
-        raise HTTPException(status_code=404)
-    except HTTPException:
-        conn.rollback()
-        raise HTTPException(status_code=400)
-    finally:
-        conn.close()
+        return insert_to_movie_genre(movie_id, data)
+    except Exception as s:
+        raise s
 
 @app.post("/admin/genres/insert")
 def PostGenres(data: GenresInsert ,admin = Depends(AdminVerify)):
-    conn = get_connection()
+    if admin is None:
+        raise HTTPException(status_code=403)
     try:
-        cursor = conn.cursor()
-        cursor.execute("INSERT INTO genres(name) VALUES(%s)",(data.name,))
-        conn.commit()
-        return {"message":"success"}
-    except Exception:
-        conn.rollback()
-        raise HTTPException(status_code=404)
-    except HTTPException:
-        conn.rollback()
-        raise HTTPException(status_code=400)
-    finally:
-        conn.close()
+        return insert_genre(data)
+    except Exception as s:
+        raise s
 
 @app.delete("/admin/genres/{id}/delete")
 def DeleteGenres(id:int,admin = Depends(AdminVerify)):
-    conn = get_connection()
+    if admin is None:
+        raise HTTPException(status_code=403)
     try:
-        cursor = conn.cursor()
-        cursor.execute("SELECT id FROM genres WHERE id = %s",(id,))
-        ishave = cursor.fetchone()
-        if ishave is None:
-            raise HTTPException(status_code=404)
-        cursor.execute("DELETE FROM genres WHERE id = %s",(id,))
-        conn.commit()
-        return {"message":"success"}
-    except Exception:
-        conn.rollback()
-        raise HTTPException(status_code=404)
-    except HTTPException:
-        conn.rollback()
-        raise HTTPException(status_code=400)
-    finally:
-        conn.close()
+        return delete_genres(id)
+    except Exception as s:
+        raise s
 
 @app.put("/admin/genres/{id}/edit")
 def EditGenres(id:int,data:GenresInsert,admin = Depends(AdminVerify)):
-    conn = get_connection()
+    if admin is None:
+        raise HTTPException(status_code=403)
     try:
-        cursor = conn.cursor()
-        cursor.execute("SELECT id FROM movies WHERE id = %s",(id,))
-        ishave = cursor.fetchone()
-        if ishave is None:
-            raise HTTPException(status_code=404)
-        cursor.execute("UPDATE genres SET name = %s WHERE id = %s",(data.name,id))
-        conn.commit()
-        return {"message":"success"}
-    except Exception:
-        conn.rollback()
-        raise HTTPException(status_code=404)
-    except HTTPException:
-        conn.rollback()
-        raise HTTPException(status_code=400)
-    finally:
-        conn.close()
+        return update_genres(id,data)
+    except Exception as s:
+        raise s

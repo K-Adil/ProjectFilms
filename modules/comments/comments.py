@@ -1,0 +1,78 @@
+from fastapi import HTTPException
+from datetime import datetime, timezone
+from database.bd import get_connection
+
+def DeleteCommentUser(admin,comment_id):
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT role FROM users WHERE id = %s",(admin,))
+        admin_data = cursor.fetchone()
+        if admin_data is None:
+            raise HTTPException(status_code=401, detail="Администратор не найден")
+
+        admin_role = admin_data[0]
+        if admin_role not in ("super_admin", "admin"):
+            raise HTTPException(status_code=401, detail="У вас нет прав")
+        
+        cursor.execute("SELECT id from comments where id = %s",(comment_id,))
+        ishave = cursor.fetchone()
+        if ishave is None:
+            raise HTTPException(status_code=404)
+                
+        now = datetime.now(timezone.utc).isoformat()
+        cursor.execute("DELETE from comments WHERE id = %s",(comment_id))
+
+        cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
+                       (admin,"delete","comment",comment_id,now))
+        conn.commit()
+        return {"message": "Комментарий удален"}
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
+
+def PostComment(movie_id,text,current_user):
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("INSERT INTO comments(user_id,movie_id,text,created_at) VALUES (%s,%s,%s,%s) RETURNING id",(current_user["id"],movie_id,text.text,datetime.now(timezone.utc)))
+        comment_id = cursor.fetchone()[0]
+        now = datetime.now(timezone.utc).isoformat()
+        cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
+                       (current_user["id"],"сomment","user",now))
+        conn.commit()
+        return{"id":comment_id,"movie_id":movie_id,"text":text.text}
+
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+def CommentView(id):
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT c.id,c.text,c.created_at,u.username FROM comments c JOIN users u ON u.id = c.user_id WHERE movie_id = %s ORDER BY c.id DESC",(id,))
+        comments = cursor.fetchall()
+        return [{"id":i[0],"text":i[1],"created_at":i[2],"username":i[3]} for i in comments]
+    except Exception:
+        raise HTTPException(status_code=403)
+    finally:
+        conn.close()
+
+def CommentsListAll():
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT c.id,m.title,u.username,c.text,c.created_at FROM comments c JOIN users u ON u.id = c.user_id JOIN movies m ON m.id = c.movie_id")
+        users = cursor.fetchall()
+        return [{"id":i[0],"movie_title":i[1],"username":i[2],"text":i[3],"created_at":i[4]} for i in users]
+    except Exception:
+        raise HTTPException(status_code=400)
+    finally:
+        conn.close()
