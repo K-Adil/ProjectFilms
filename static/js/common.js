@@ -203,18 +203,18 @@ export function bindForm(id, handler) {
 }
 // Включай функции по одной после реализации соответствующего API в своём FastAPI.
 export const features = {
-    genres: false, // GET /genres, GET /movies/{id}/genres, catalog genre_id
-    genreWrite: false, // genre CRUD and genre_ids in movie insert
-    commentsList: false, // GET /movies/{id}/comments
-    favorites: false, // GET /me/favorites
-    notfavorites: false, // GET /me/notfavorites
-    watched: false, // GET /me/watched
-    history: false, // GET /me/history
-    progress: false, // GET и PUT /me/history/{id}
-    usersList: false, // GET /admin/users/list
-    adminComments: false, // GET /admin/comments/list
+    genres: true, // GET /genres, GET /movies/{id}/genres, catalog genre_id
+    genreWrite: true, // genre CRUD and genre_ids in movie insert
+    commentsList: true, // GET /movies/{id}/comments
+    favorites: true, // GET /me/favorites
+    notfavorites: true, // GET /me/notfavorites
+    watched: true, // GET /me/watched
+    history: true, // GET /me/history
+    progress: true, // GET и PUT /me/history/{id}
+    usersList: true, // GET /admin/users/list
+    adminComments: true, // GET /admin/comments/list
     stats: false, // GET /admin/stats
-    editMovie: false, // PATCH /admin/movies/{id}/edit
+    editMovie: true, // PATCH /admin/movies/{id}/edit
     criticRole: false // Когда ChangeRole начнёт принимать critic и рейтинг будет учитывать вес
 };
 export const pendingMessage = 'Интерфейс готов. Для этой функции ещё нужно реализовать API в FastAPI.';

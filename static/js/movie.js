@@ -39,29 +39,74 @@ player.addEventListener('error', () => {
 });
 async function loadComments() {
     try {
-        const rows = await futureApi('commentsList', `/movies/${id}/comments`);
+        const rows = await futureApi(
+            'commentsList',
+            `/movies/${id}/comments`
+        );
+
         const list = $('commentsList');
-        if (!rows.length)
+
+        if (!rows.length) {
             return empty(list, 'Комментариев пока нет.');
+        }
+
         list.replaceChildren(...rows.map(c => {
             const n = el('article', null, 'comment');
-            n.append(el('strong', c.username), el('div', c.created_at, 'muted'), el('p', c.text));
-            if (isAdmin()) {
+
+            n.append(
+                el('strong', c.username),
+                el('div', c.created_at, 'muted'),
+                el('p', c.text)
+            );
+
+            const isOwner = user && user.username === c.username;
+
+            if (isOwner || isAdmin()) {
                 const b = el('button', 'Удалить', 'btn danger');
+
                 b.onclick = async () => {
-                    if (!confirm('Удалить комментарий?'))
+                    if (!confirm('Удалить комментарий?')) {
                         return;
+                    }
+
+                    b.disabled = true;
+
                     try {
-                        await api(query('/admin/movies/comment/delete', { comment_id: c.id }), { method: 'PATCH', auth: true });
+                        if (isOwner) {
+                            await api(
+                                `/movies/${id}/comment/${c.id}`,
+                                {
+                                    method: 'DELETE',
+                                    auth: true
+                                }
+                            );
+                        } else {
+                            await api(
+                                query('/admin/movies/comment/delete', {
+                                    comment_id: c.id
+                                }),
+                                {
+                                    method: 'PATCH',
+                                    auth: true
+                                }
+                            );
+                        }
+
                         await loadComments();
+
                         toast('Комментарий удалён');
                     }
                     catch (e) {
                         toast(e.message, true);
                     }
+                    finally {
+                        b.disabled = false;
+                    }
                 };
+
                 n.append(b);
             }
+
             return n;
         }));
     }

@@ -7,7 +7,7 @@ from modules.schemas import LoginRequest, RegisterRequest, CommentPost, AdminCre
 from repository.classim import SearchFilm, FilterFilms, SortFilms, Pagination, CatalogFilms,Collection,select_progress,progress_insert
 from database.bd import create_table
 from core.autification import GetCurrectUser, LogOut, AdminVerify, SuperAdminVerify, Login, Register
-from modules.comments.comments import DeleteCommentUser,PostComment,CommentView, CommentsListAll
+from modules.comments.comments import DeleteCommentUser,PostComment,CommentView, CommentsListAll, delete_yourself_comment
 from modules.user.user import BanUser, ChangeRole
 from modules.movies.movie import DeleteMovie, InsertNewMovies, ShowMovie
 from modules.genre.genre import select_genres,select_all_genres,update_movies,insert_to_movie_genre,insert_genre,delete_genres,update_genres,InsertGenresToMovie
@@ -72,7 +72,6 @@ def GetFilterFilms(year:int):
     except HTTPException as e:
         raise HTTPException(e)
     
-
 @app.get("/movies/sort")
 def GetSortFilms(sort:str):
     try:
@@ -134,6 +133,15 @@ def DeleteMovies(movie_id:int, admin=Depends(AdminVerify)):
         raise HTTPException(status_code=403)
     try:
         return DeleteMovie(admin["id"],movie_id)
+    except Exception as s:
+        raise s
+
+@app.delete("/movies/{movie_id}/comment/{comment_id}")
+def DeleteYourselfComments(movie_id:int,comment_id:int, user=Depends(GetCurrectUser)):
+    if user is None:
+        raise HTTPException(status_code=403)
+    try:
+        return delete_yourself_comment(comment_id,user["id"],movie_id)
     except Exception as s:
         raise s
 

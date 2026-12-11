@@ -21,7 +21,7 @@ def DeleteCommentUser(admin,comment_id):
             raise HTTPException(status_code=404)
                 
         now = datetime.now(timezone.utc).isoformat()
-        cursor.execute("DELETE from comments WHERE id = %s",(comment_id))
+        cursor.execute("DELETE FROM comments WHERE id = %s",(comment_id))
 
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
                        (admin,"delete","comment",comment_id,now))
@@ -74,5 +74,22 @@ def CommentsListAll():
         return [{"id":i[0],"movie_title":i[1],"username":i[2],"text":i[3],"created_at":i[4]} for i in users]
     except Exception:
         raise HTTPException(status_code=400)
+    finally:
+        conn.close()
+
+def delete_yourself_comment(id,user_id,movie_id):
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT id FROM comments WHERE id = %s AND user_id = %s AND movie_id = %s",(id,user_id,movie_id))
+        ishave = cursor.fetchone()
+        if ishave is None:
+            raise HTTPException(status_code=401)
+        cursor.execute("DELETE FROM comments WHERE id = %s AND user_id = %s AND movie_id = %s",(id,user_id,movie_id))
+        conn.commit()
+        return{"id":id,"message":"Коммент удален"}
+    except Exception:
+        conn.rollback()
+        raise HTTPException(status_code=404)
     finally:
         conn.close()

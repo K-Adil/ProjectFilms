@@ -56,7 +56,7 @@ def ChangeRole(admin_id, user_id, role):
                 raise HTTPException(status_code=401, detail="Нельзя менять себя")
             if ishave[1] == "super_admin":
                 raise HTTPException(status_code=401, detail="Нельзя менять супер админа")
-            if role not in ("user","admin"):
+            if role not in ("user","admin","critic"):
                 raise HTTPException(status_code=401, detail="Нельзя делать еще одного супер админа")
         else:
             raise HTTPException(status_code=401, detail="У вас нет прав")
