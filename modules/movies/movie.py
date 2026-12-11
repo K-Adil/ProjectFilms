@@ -96,6 +96,7 @@ def ShowMovie(movie_id):
         if movie is None:
             raise HTTPException(status_code=404,detail="Фильм не найден")
         rating = Statistic(movie_id)
+        conn.commit()
         return {"id": movie[0],
                 "title": movie[1],
                 "description": movie[2],
@@ -108,5 +109,31 @@ def ShowMovie(movie_id):
                 "users_ratings":rating["users"],
                 "genres":[g[0] for g in genre]}
 
+    finally:
+        conn.close()
+
+def update_movies(movie_id, data ,admin):
+    if data.duration <=0 or data.release_year<=1700 or data.release_year>2050:
+        raise HTTPException(status_code=422)
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("UPDATE movies SET title = %s, description = %s, release_year=%s,country=%s,duration=%s,video_url=%s,poster_url=%s WHERE id = %s RETURNING id",
+                       (data.title,data.description,data.release_year,data.country,data.duration,data.video_url,data.poster_url, movie_id))
+        
+        ishave = cursor.fetchone()
+        if ishave is None:
+            raise HTTPException(status_code=404, detail="Фильм не найден")
+        now = datetime.now(timezone.utc).isoformat()
+        cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
+                       (admin["id"],"update","movies",movie_id,now))
+        conn.commit()
+        return {"message":"Фильма обновлен","id":movie_id}
+    except Exception:
+        conn.rollback()
+        raise HTTPException(status_code=404)
+    except HTTPException:
+        conn.rollback()
+        raise HTTPException(status_code=400)
     finally:
         conn.close()
