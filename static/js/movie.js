@@ -1,43 +1,118 @@
-import { $, api, ready, user, isAdmin, el, poster, mediaURL, empty, toast, query, bindForm, features, futureApi, pendingMessage, genreBadges } from './common.js';
-const id = Number(new URLSearchParams(location.search).get('id'));
+import {
+    $,
+    api,
+    ready,
+    user,
+    isAdmin,
+    el,
+    poster,
+    mediaURL,
+    empty,
+    toast,
+    query,
+    bindForm,
+    features,
+    futureApi,
+    pendingMessage,
+    genreBadges
+} from './common.js';
+
+const id = Number(
+    new URLSearchParams(location.search).get('id')
+);
+
 const player = $('player');
-let movie, lastSaved = -1, lastTime = 0, sessionVersion = 0;
-for (let i = 1; i <= 10; i++)
+
+let movie;
+let lastSaved = -1;
+let lastTime = 0;
+let sessionVersion = 0;
+
+
+// Оценки от 1 до 10
+
+for (let i = 1; i <= 10; i++) {
     $('ratingSelect').append(new Option(i, i));
+}
+
+
+// Загрузка фильма
+
 async function loadMovie() {
     movie = await api(`/movies/${id}`);
+
     $('movieTitle').textContent = movie.title;
-    $('movieMeta').textContent = [movie.release_year, movie.country, `${movie.duration} мин`].filter(Boolean).join(' · ');
-    $('description').textContent = movie.description || 'Описание отсутствует.';
-    $('movieScore').textContent = movie.users_ratings ? `★ ${movie.avg} / 10 · ${movie.users_ratings} голосов` : 'Пока нет оценок';
-    poster($('detailPoster'), movie.poster_url, movie.title);
+
+    $('movieMeta').textContent = [
+        movie.release_year,
+        movie.country,
+        `${movie.duration} мин`
+    ].filter(Boolean).join(' · ');
+
+    $('description').textContent =
+        movie.description || 'Описание отсутствует.';
+
+    $('movieScore').textContent = movie.users_ratings
+        ? `★ ${movie.avg} / 10 · ${movie.users_ratings} голосов`
+        : 'Пока нет оценок';
+
+    poster(
+        $('detailPoster'),
+        movie.poster_url,
+        movie.title
+    );
+
     const url = mediaURL(movie.video_url);
+
     if (url && player.src !== url) {
         player.src = url;
         player.hidden = false;
         $('noVideo').hidden = true;
     }
+
     document.title = movie.title + ' — ProjectFilms';
+
     $('movieContent').hidden = false;
+
     $('movieGenres').replaceChildren();
+
     if (Array.isArray(movie.genres)) {
-        $('movieGenres').append(genreBadges(movie.genres));
+        $('movieGenres').append(
+            genreBadges(movie.genres)
+        );
     }
     else if (features.genres) {
         try {
-            const genres = await api(`/movies/${id}/genres`);
-            $('movieGenres').append(genreBadges(genres));
+            const genres = await api(
+                `/movies/${id}/genres`
+            );
+
+            $('movieGenres').append(
+                genreBadges(genres)
+            );
         }
         catch (e) {
             $('movieGenres').textContent = e.message;
         }
     }
 }
+
+
+// Обработка ошибки видеоплеера
+
 player.addEventListener('error', () => {
     $('noVideo').hidden = false;
-    $('noVideo').textContent = 'Не удалось воспроизвести видео. Проверь прямую ссылку и формат файла.';
+
+    $('noVideo').textContent =
+        'Не удалось воспроизвести видео. Проверь прямую ссылку и формат файла.';
 });
+
+
+// Загрузка и удаление комментариев
+
 async function loadComments() {
+    await ready;
+
     try {
         const rows = await futureApi(
             'commentsList',
@@ -47,11 +122,19 @@ async function loadComments() {
         const list = $('commentsList');
 
         if (!rows.length) {
-            return empty(list, 'Комментариев пока нет.');
+            return empty(
+                list,
+                'Комментариев пока нет.'
+            );
         }
 
         list.replaceChildren(...rows.map(c => {
-            const n = el('article', null, 'comment');
+
+            const n = el(
+                'article',
+                null,
+                'comment'
+            );
 
             n.append(
                 el('strong', c.username),
@@ -59,12 +142,32 @@ async function loadComments() {
                 el('p', c.text)
             );
 
-            const isOwner = user && user.username === c.username;
+            // Проверка принадлежности комментария
+
+            const isOwner = !!user && (
+                c.user_id != null &&
+                (user.user_id ?? user.id) != null
+
+                    ? String(c.user_id) ===
+                      String(user.user_id ?? user.id)
+
+                    : user.username === c.username
+            );
+
+            // Кнопка удаления для автора и администратора
 
             if (isOwner || isAdmin()) {
-                const b = el('button', 'Удалить', 'btn danger');
+
+                const b = el(
+                    'button',
+                    'Удалить',
+                    'btn danger'
+                );
+
+                b.type = 'button';
 
                 b.onclick = async () => {
+
                     if (!confirm('Удалить комментарий?')) {
                         return;
                     }
@@ -72,7 +175,11 @@ async function loadComments() {
                     b.disabled = true;
 
                     try {
+
+                        // Удаление собственного комментария
+
                         if (isOwner) {
+
                             await api(
                                 `/movies/${id}/comment/${c.id}`,
                                 {
@@ -80,21 +187,32 @@ async function loadComments() {
                                     auth: true
                                 }
                             );
-                        } else {
+
+                        }
+
+                        // Удаление чужого комментария администратором
+
+                        else {
+
                             await api(
-                                query('/admin/movies/comment/delete', {
-                                    comment_id: c.id
-                                }),
+                                query(
+                                    '/admin/movies/comment/delete',
+                                    {
+                                        comment_id: c.id
+                                    }
+                                ),
                                 {
                                     method: 'PATCH',
                                     auth: true
                                 }
                             );
+
                         }
 
                         await loadComments();
 
                         toast('Комментарий удалён');
+
                     }
                     catch (e) {
                         toast(e.message, true);
@@ -109,69 +227,191 @@ async function loadComments() {
 
             return n;
         }));
+
     }
     catch (e) {
-        empty($('commentsList'), e.message);
+        empty(
+            $('commentsList'),
+            e.message
+        );
     }
 }
+
+
+// Загрузка прогресса просмотра
+
 async function loadProgress() {
+
     const version = ++sessionVersion;
+
     lastSaved = -1;
     lastTime = 0;
+
     $('progressLabel').textContent = '';
-    $('criticNote').hidden = user?.role !== 'critic';
-    if (!user)
-        return;
-    if (!features.progress) {
-        $('progressLabel').textContent = 'История просмотров: API ещё не подключён';
+
+    $('criticNote').hidden =
+        user?.role !== 'critic';
+
+    if (!user) {
         return;
     }
+
+    if (!features.progress) {
+        $('progressLabel').textContent =
+            'История просмотров: API ещё не подключён';
+
+        return;
+    }
+
     try {
-        const r = await futureApi('progress', `/me/history/${id}`, { auth: true });
-        if (version !== sessionVersion)
+
+        const r = await futureApi(
+            'progress',
+            `/me/history/${id}`,
+            {
+                auth: true
+            }
+        );
+
+        if (version !== sessionVersion) {
             return;
+        }
+
         lastSaved = r.progress ?? -1;
-        $('progressLabel').textContent = r.progress == null ? '' : `Просмотрено: ${r.progress}%`;
+
+        $('progressLabel').textContent =
+            r.progress == null
+                ? ''
+                : `Просмотрено: ${r.progress}%`;
+
     }
     catch (e) {
-        if (version === sessionVersion)
+
+        if (version === sessionVersion) {
             toast(e.message, true);
+        }
+
     }
 }
-async function saveProgress(force = false, manual = false) {
+
+
+// Сохранение прогресса просмотра
+
+async function saveProgress(
+    force = false,
+    manual = false
+) {
+
     if (!features.progress) {
-        if (manual)
+
+        if (manual) {
             toast(pendingMessage, true);
+        }
+
         return;
     }
-    if (!user || !movie || (!manual && (!Number.isFinite(player.duration) || player.duration <= 0)))
+
+    if (
+        !user ||
+        !movie ||
+        (
+            !manual &&
+            (
+                !Number.isFinite(player.duration) ||
+                player.duration <= 0
+            )
+        )
+    ) {
         return;
-    const progress = manual ? 100 : Math.min(100, Math.max(0, Math.floor(player.currentTime / player.duration * 100)));
+    }
+
+    const progress = manual
+        ? 100
+        : Math.min(
+            100,
+            Math.max(
+                0,
+                Math.floor(
+                    player.currentTime /
+                    player.duration * 100
+                )
+            )
+        );
+
     const version = sessionVersion;
-    if (!force && (progress <= lastSaved || Date.now() - lastTime < 10000))
+
+    if (
+        !force &&
+        (
+            progress <= lastSaved ||
+            Date.now() - lastTime < 10000
+        )
+    ) {
         return;
+    }
+
     lastTime = Date.now();
+
     try {
-        const r = await futureApi('progress', `/me/history/${id}`, { method: 'PUT', auth: true, body: { progress } });
-        if (version !== sessionVersion)
+
+        const r = await futureApi(
+            'progress',
+            `/me/history/${id}`,
+            {
+                method: 'PUT',
+                auth: true,
+                body: {
+                    progress
+                }
+            }
+        );
+
+        if (version !== sessionVersion) {
             return;
+        }
+
         lastSaved = r.progress;
-        $('progressLabel').textContent = `Просмотрено: ${r.progress}%`;
-        if (manual)
+
+        $('progressLabel').textContent =
+            `Просмотрено: ${r.progress}%`;
+
+        if (manual) {
             toast('Фильм отмечен как просмотренный');
+        }
+
     }
     catch (e) {
-        if (version === sessionVersion && force)
+
+        if (
+            version === sessionVersion &&
+            force
+        ) {
             toast(e.message, true);
+        }
+
     }
 }
+
+
+// Универсальная функция для кнопок
+
 function action(button, path, message) {
+
     $(button).onclick = async () => {
+
         const b = $(button);
+
         b.disabled = true;
+
         try {
-            await api(path, { method: 'PATCH', auth: true });
+
+            await api(path, {
+                method: 'PATCH',
+                auth: true
+            });
+
             toast(message);
+
         }
         catch (e) {
             toast(e.message, true);
@@ -179,47 +419,164 @@ function action(button, path, message) {
         finally {
             b.disabled = false;
         }
+
     };
+
 }
+
+
+// Проверка ID фильма
+
 if (!Number.isSafeInteger(id) || id < 1) {
-    $('movieError').textContent = 'Некорректный ID фильма.';
+
+    $('movieError').textContent =
+        'Некорректный ID фильма.';
+
 }
 else {
+
     await ready;
+
     try {
+
+        // Загрузка информации о фильме
+
         await loadMovie();
-        await Promise.all([loadComments(), loadProgress()]);
-        action('favorite', `/movies/${id}/fav`, 'Добавлено в избранное');
-        action('notfavorite', `/movies/${id}/notfav`, 'Отмечено как неинтересное');
-        $('watched').onclick = () => saveProgress(true, true);
+
+        await Promise.all([
+            loadComments(),
+            loadProgress()
+        ]);
+
+
+        // Добавление в избранное
+
+        action(
+            'favorite',
+            `/movies/${id}/fav`,
+            'Добавлено в избранное'
+        );
+
+
+        // Добавление в неинтересное
+
+        action(
+            'notfavorite',
+            `/movies/${id}/notfav`,
+            'Отмечено как неинтересное'
+        );
+
+
+        // Отметка фильма как просмотренного
+
+        $('watched').onclick = () => {
+            saveProgress(true, true);
+        };
+
+
+        // Выставление оценки
+
         bindForm('ratingForm', async (data) => {
-            await api(query(`/movies/${id}/rating`, { rating: data.rating }), { method: 'PATCH', auth: true });
-            const updated = await api(`/movies/${id}`);
-            $('movieScore').textContent = `★ ${updated.avg} / 10 · ${updated.users_ratings} голосов`;
+
+            await api(
+                query(
+                    `/movies/${id}/rating`,
+                    {
+                        rating: data.rating
+                    }
+                ),
+                {
+                    method: 'PATCH',
+                    auth: true
+                }
+            );
+
+            const updated = await api(
+                `/movies/${id}`
+            );
+
+            $('movieScore').textContent =
+                `★ ${updated.avg} / 10 · ${updated.users_ratings} голосов`;
+
             toast('Оценка сохранена');
+
         });
+
+
+        // Добавление комментария
+
         bindForm('commentForm', async (data, f) => {
-            const posted = await api(`/movies/${id}/comment`, { method: 'POST', auth: true, body: data });
+
+            const posted = await api(
+                `/movies/${id}/comment`,
+                {
+                    method: 'POST',
+                    auth: true,
+                    body: data
+                }
+            );
+
             f.reset();
+
             if (features.commentsList) {
+
                 await loadComments();
+
             }
             else {
-                const n = el('article', null, 'comment');
-                n.append(el('strong', user.username), el('p', posted.text));
+
+                const n = el(
+                    'article',
+                    null,
+                    'comment'
+                );
+
+                n.append(
+                    el('strong', user.username),
+                    el('p', posted.text)
+                );
+
                 $('commentsList').append(n);
+
             }
+
             toast('Комментарий добавлен');
+
         });
-        player.addEventListener('timeupdate', () => saveProgress());
-        player.addEventListener('pause', () => saveProgress(true));
-        player.addEventListener('ended', () => saveProgress(true));
+
+
+        // Автоматическое сохранение просмотра
+
+        player.addEventListener(
+            'timeupdate',
+            () => saveProgress()
+        );
+
+        player.addEventListener(
+            'pause',
+            () => saveProgress(true)
+        );
+
+        player.addEventListener(
+            'ended',
+            () => saveProgress(true)
+        );
+
+
+        // Обновление интерфейса после входа или выхода
+
         document.addEventListener('authchange', () => {
+
             loadComments();
+
             loadProgress();
+
         });
+
     }
     catch (e) {
+
         $('movieError').textContent = e.message;
+
     }
 }

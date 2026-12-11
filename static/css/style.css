@@ -747,3 +747,13 @@ dialog h2 {
 .movie-card:hover { border-color: #6095ff; }
 .btn.primary { color: #ffffff; }
 input:focus, select:focus, textarea:focus { border-color: #6095ff; }
+
+.comment {
+    display: flex;
+    flex-direction: column;
+}
+
+.comment > .btn.danger {
+    align-self: flex-end;
+    margin-top: 10px;
+}
