@@ -32,7 +32,7 @@ def Home(request: Request):
     return templates.TemplateResponse(request=request,name="index.html",context={})
 
 @app.get("/profile")
-def Profile(current_user: dict = Depends(GetCurrectUser)):
+def Profile(current_user: dict = Depends(GetCurrectUser) ):
     return{"user_id": current_user["id"],"username":current_user["username"],"role": current_user["role"],"message": "Вы успешно авторизованы"}
 
 @app.post("/login")

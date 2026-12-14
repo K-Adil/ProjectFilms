@@ -16,7 +16,7 @@ def CreateUserAdmin(admin_id,fullname,password,email):
         if ishave is not None:
             raise HTTPException(status_code=401, detail="Такой пользователь уже существует")
         hashed_password = password_hash.hash(password)
-        datanow = datetime.now(timezone.utc).isoformat()
+        datanow = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
         cursor.execute("INSERT INTO users(username, email, password, role,ban, created_at) VALUES (%s,%s,%s,%s,%s,%s) RETURNING id",(fullname,email,hashed_password,"admin",False,datanow))
         user_id = cursor.fetchone()[0]
         conn.commit()

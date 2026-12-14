@@ -17,11 +17,11 @@ def NotFavMovie(user_id,movie_id):
         isfav = cursor.fetchone()
         if isfav is not None:
             cursor.execute("DELETE FROM favorites WHERE user_id = %s AND movie_id = %s",(user_id,movie_id))
-        datanow = datetime.now(timezone.utc).isoformat()
+        datanow = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
         cursor.execute("INSERT INTO notfavorites(user_id, movie_id, created_at) VALUES (%s,%s,%s) ON CONFLICT (user_id, movie_id) DO UPDATE SET created_at = EXCLUDED.created_at RETURNING id",
                        (user_id,movie_id,datanow))
         id = cursor.fetchone()[0]
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
         cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
                        (user_id,"notfav","user",now))
         conn.commit()

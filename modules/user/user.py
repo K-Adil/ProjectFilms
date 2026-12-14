@@ -27,7 +27,7 @@ def BanUser(admin, user_id):
             raise HTTPException(status_code=401, detail="Нельзя заблокировать супер-администратора")
         if admin_role == "admin" and user_role == "admin":
             raise HTTPException(status_code=401, detail="Администратор не может банить другого администратора")
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
         cursor.execute("UPDATE users SET ban = TRUE WHERE id = %s",(user_id,))
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
                        (admin,"Ban",user_role,user_id,now))
@@ -63,7 +63,7 @@ def ChangeRole(admin_id, user_id, role):
         if ishave[1] == role:
             raise HTTPException(status_code=401, detail="У пользователя уже такая роль")
         cursor.execute("UPDATE users SET role = %s WHERE id = %s",(role,user_id))
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
                     (admin_id,f"Change role to {role}",ishave[1],user_id,now))
         conn.commit()

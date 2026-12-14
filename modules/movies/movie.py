@@ -20,7 +20,7 @@ def DeleteMovie(admin,movie_id):
         if ishave is None:
             raise HTTPException(status_code=404)
         cursor.execute("DELETE FROM movies WHERE id = %s",(movie_id,))
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
                     (admin,"Delete movie","movie",movie_id,now))
         conn.commit()
@@ -43,11 +43,11 @@ def InsertNewMovies(admin,title,description,release_year,country,duration,poster
             raise HTTPException(status_code=401, detail="Недостаточно прав")
         if ishave is not None:
             raise HTTPException(status_code=401, detail="Такой фильм уже существует")
-        datanow = datetime.now(timezone.utc).isoformat()
+        datanow = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
         cursor.execute("INSERT INTO movies(title, description, release_year, country,duration, created_at,poster_url,video_url) VALUES (%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id",
                        (title,description,release_year,country,duration,datanow,poster_url,video_url))
         movie_id = cursor.fetchone()[0]
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
                        (admin,"insert","movie",movie_id,now))
         conn.commit()
@@ -124,7 +124,7 @@ def update_movies(movie_id, data ,admin):
         ishave = cursor.fetchone()
         if ishave is None:
             raise HTTPException(status_code=404, detail="Фильм не найден")
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
                        (admin["id"],"update","movies",movie_id,now))
         conn.commit()

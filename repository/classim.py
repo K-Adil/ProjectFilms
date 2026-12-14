@@ -164,7 +164,7 @@ def progress_insert(movie_id, data, user):
         ishave = cursor.fetchone()
         if ishave is None:
             raise HTTPException(status_code=404, detail="фильм не найден")
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
         cursor.execute("INSERT INTO watch_history(user_id,movie_id,watched_at,progress) VALUES (%s,%s,%s,%s) ON CONFLICT (user_id,movie_id) DO UPDATE SET progress=GREATEST(watch_history.progress,EXCLUDED.progress),watched_at=EXCLUDED.watched_at RETURNING progress", (user["id"], movie_id, now, data.progress))
         progress = cursor.fetchone()[0]
         conn.commit()

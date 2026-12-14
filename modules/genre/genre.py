@@ -42,7 +42,7 @@ def edit_to_movie_genre(movie_id, data,admin):
         cursor.execute("DELETE FROM movies_genres WHERE movie_id = %s",(movie_id,))
         for genre in set(data.genres):
             cursor.execute("INSERT INTO movies_genres(genre_id,movie_id) VALUES(%s,%s)",(genre,movie_id))
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
                        (admin["id"],"insert","genres",movie_id,now))
         conn.commit()
@@ -62,7 +62,7 @@ def insert_genre(data,admin):
         cursor = conn.cursor()
         cursor.execute("INSERT INTO genres(name) VALUES(%s) RETURNING id",(data.name,))
         id = cursor.fetchone()[0]
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
                        (admin["id"],"insert","genre",id,now))
         conn.commit()
@@ -86,7 +86,7 @@ def delete_genres(id,admin):
         if ishave is None:
             raise HTTPException(status_code=404)
         cursor.execute("DELETE FROM genres WHERE id = %s",(id,))
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
                        (admin["id"],"delete","genre",id,now))
         conn.commit()
@@ -109,7 +109,7 @@ def update_genres(id,data,admin):
         if ishave is None:
             raise HTTPException(status_code=404)
         cursor.execute("UPDATE genres SET name = %s WHERE id = %s",(data.name,id))
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
                        (admin["id"],"update","genre",id,now))
         conn.commit()
@@ -133,7 +133,7 @@ def InsertGenresToMovie(movie_id,genres:list,admin):
             raise HTTPException(status_code=404)
         for genre in genres:
             cursor.execute("INSERT INTO movies_genres(movie_id,genre_id) VALUES(%s,%s)",(movie_id,genre))
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
                        (admin["id"],"insert","genre to movie",movie_id,now))
         conn.commit()

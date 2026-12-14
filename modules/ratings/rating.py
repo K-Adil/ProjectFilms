@@ -15,7 +15,7 @@ def RatingsMovie(user_id,movie_id,rating):
             raise HTTPException(status_code=404, detail="Такого юзера нет")
         if ishave is None:
             raise HTTPException(status_code=401, detail="Такого фильма нет")
-        datanow = datetime.now(timezone.utc).isoformat()
+        datanow = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
         cursor.execute("INSERT INTO ratings(user_id, movie_id, rating, created_at) VALUES (%s,%s,%s,%s) ON CONFLICT (user_id,movie_id) DO UPDATE SET rating = EXCLUDED.rating RETURNING id",
                        (user_id,movie_id,rating,datanow))
         id = cursor.fetchone()[0]

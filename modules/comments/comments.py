@@ -20,7 +20,7 @@ def DeleteCommentUser(admin,comment_id):
         if ishave is None:
             raise HTTPException(status_code=404)
                 
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
         cursor.execute("DELETE FROM comments WHERE id = %s",(comment_id))
 
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
@@ -41,7 +41,7 @@ def PostComment(movie_id,text,current_user):
         cursor = conn.cursor()
         cursor.execute("INSERT INTO comments(user_id,movie_id,text,created_at) VALUES (%s,%s,%s,%s) RETURNING id",(current_user["id"],movie_id,text.text,datetime.now(timezone.utc)))
         comment_id = cursor.fetchone()[0]
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
         cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
                        (current_user["id"],"сomment","user",now))
         conn.commit()

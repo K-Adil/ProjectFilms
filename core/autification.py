@@ -2,9 +2,7 @@ from fastapi import HTTPException, Depends
 from fastapi.security import OAuth2PasswordBearer
 from datetime import datetime, timedelta, timezone
 import jwt
-import os
 from database.bd import get_connection
-from pwdlib import PasswordHash
 from core.config import SECRET_KEY,ALGORITHM,password_hash
 
 oauth2 = OAuth2PasswordBearer(tokenUrl="/token")
@@ -15,7 +13,6 @@ def CreateAccessToken(user_id, role):
     return token
 
 def GetCurrectUser(token: str = Depends(oauth2)):
-    
     try:
         payload = jwt.decode(token,SECRET_KEY,algorithms=[ALGORITHM])
         user_id = payload.get("sub")
@@ -96,9 +93,14 @@ def Login(username,password):
             if ishave[3]:
                 raise HTTPException(status_code=401, detail="Ваш аккаунт заблокирован")
             token = CreateAccessToken(ishave[0],ishave[2])
+            if ishave[2] not in ("super_admin","admin"):
+                now = datetime.now(timezone.utc).isoformat()
+                cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
+                        (ishave[0],"Login",ishave[2],now))
+                conn.commit()
             now = datetime.now(timezone.utc).isoformat()
-            cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
-                       (ishave[0],"Login",ishave[2],now))
+            cursor.execute("INSERT INTO admin_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
+                    (ishave[0],"Login",ishave[2],now))
             conn.commit()
             return {
                 "id": ishave[0],
