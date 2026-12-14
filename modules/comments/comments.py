@@ -20,7 +20,7 @@ def DeleteCommentUser(admin,comment_id):
         if ishave is None:
             raise HTTPException(status_code=404)
                 
-        now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
         cursor.execute("DELETE FROM comments WHERE id = %s",(comment_id))
 
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
@@ -39,13 +39,18 @@ def PostComment(movie_id,text,current_user):
     conn = get_connection()
     try:
         cursor = conn.cursor()
-        cursor.execute("INSERT INTO comments(user_id,movie_id,text,created_at) VALUES (%s,%s,%s,%s) RETURNING id",(current_user["id"],movie_id,text.text,datetime.now(timezone.utc)))
+        cursor.execute("INSERT INTO comments(user_id,movie_id,text,created_at) VALUES (%s,%s,%s,%s) RETURNING id",(current_user["id"],movie_id,text.text,datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")))
         comment_id = cursor.fetchone()[0]
-        now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
-        cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
-                       (current_user["id"],"сomment","user",now))
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        if current_user["role"] not in ("admin","super_admin"):
+            cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
+                        (current_user["id"],"сomment",current_user["role"],now))
+            conn.commit()
+        cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
+                       (current_user["id"],"post","comment",comment_id,now))
         conn.commit()
         return{"id":comment_id,"movie_id":movie_id,"text":text.text}
+        
 
     except Exception:
         conn.rollback()

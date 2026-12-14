@@ -94,13 +94,13 @@ def Login(username,password):
                 raise HTTPException(status_code=401, detail="Ваш аккаунт заблокирован")
             token = CreateAccessToken(ishave[0],ishave[2])
             if ishave[2] not in ("super_admin","admin"):
-                now = datetime.now(timezone.utc).isoformat()
+                now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
                 cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
                         (ishave[0],"Login",ishave[2],now))
                 conn.commit()
-            now = datetime.now(timezone.utc).isoformat()
-            cursor.execute("INSERT INTO admin_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
-                    (ishave[0],"Login",ishave[2],now))
+            now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+            cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
+                    (ishave[0],"Login",ishave[2],0,now))
             conn.commit()
             return {
                 "id": ishave[0],
@@ -119,7 +119,7 @@ def Login(username,password):
 
 def Register(email,username,password):
     conn = get_connection()
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     try:
         cursor = conn.cursor()
         cursor.execute("SELECT id, email, role FROM users WHERE email = %s or username = %s",(email,username))

@@ -213,7 +213,7 @@ export const features = {
     progress: true, // GET и PUT /me/history/{id}
     usersList: true, // GET /admin/users/list
     adminComments: true, // GET /admin/comments/list
-    stats: false, // GET /admin/stats
+    stats: true, // GET /admin/stats
     editMovie: true, // PATCH /admin/movies/{id}/edit
     criticRole: false // Когда ChangeRole начнёт принимать critic и рейтинг будет учитывать вес
 };

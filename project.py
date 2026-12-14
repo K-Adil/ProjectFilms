@@ -12,7 +12,7 @@ from modules.user.user import BanUser, ChangeRole
 from modules.movies.movie import DeleteMovie, InsertNewMovies, ShowMovie, update_movies
 from modules.genre.genre import select_genres,select_all_genres,edit_to_movie_genre,insert_genre,delete_genres,update_genres,InsertGenresToMovie
 from modules.ratings.rating import RatingsMovie
-from modules.admin.admin import WatchLogsAdmin, WatchLogsUsers, CreateUserAdmin, UserListAll
+from modules.admin.admin import WatchLogsAdmin, WatchLogsUsers, CreateUserAdmin, UserListAll, get_admin_stast
 from modules.favorite_notfavorite.favorite import FavMovie
 from modules.favorite_notfavorite.notfavorite import NotFavMovie
 
@@ -32,7 +32,7 @@ def Home(request: Request):
     return templates.TemplateResponse(request=request,name="index.html",context={})
 
 @app.get("/profile")
-def Profile(current_user: dict = Depends(GetCurrectUser) ):
+def Profile(current_user: dict = Depends(GetCurrectUser)):
     return{"user_id": current_user["id"],"username":current_user["username"],"role": current_user["role"],"message": "Вы успешно авторизованы"}
 
 @app.post("/login")
@@ -364,3 +364,13 @@ def EditGenres(id:int,data:GenresInsert,admin = Depends(AdminVerify)):
         return update_genres(id,data)
     except Exception as s:
         raise s
+
+@app.get("/admin/stats")
+def GetStatic(admin = Depends(AdminVerify)):
+    if admin is None:
+        raise HTTPException(status_code=403)
+    try:
+       return get_admin_stast()
+    except Exception as s:
+        raise s
+    

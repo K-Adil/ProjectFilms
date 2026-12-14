@@ -81,3 +81,26 @@ def UserListAll():
         raise HTTPException(status_code=400)
     finally:
         conn.close()
+
+
+def get_admin_stast():
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("""SELECT (SELECT COUNT(*) FROM movies),
+        (SELECT COUNT(*) FROM users),
+        (SELECT COUNT(*) FROM ratings),
+         (SELECT COUNT(*) FROM comments),
+         (SELECT COUNT(*) FROM users WHERE ban = TRUE),
+         (SELECT COUNT(*) FROM watch_history)""")
+        stast = cursor.fetchone()
+        return{"movies":stast[0],
+               "users":stast[1],
+               "ratings":stast[2],
+               "comments":stast[3],
+               "blocked":stast[4],
+               "view":stast[5]}
+    except Exception:
+        raise HTTPException(status_code=400)
+    finally:
+        cursor.close

@@ -20,7 +20,7 @@ def DeleteMovie(admin,movie_id):
         if ishave is None:
             raise HTTPException(status_code=404)
         cursor.execute("DELETE FROM movies WHERE id = %s",(movie_id,))
-        now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
                     (admin,"Delete movie","movie",movie_id,now))
         conn.commit()
@@ -43,11 +43,11 @@ def InsertNewMovies(admin,title,description,release_year,country,duration,poster
             raise HTTPException(status_code=401, detail="Недостаточно прав")
         if ishave is not None:
             raise HTTPException(status_code=401, detail="Такой фильм уже существует")
-        datanow = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
+        datanow = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
         cursor.execute("INSERT INTO movies(title, description, release_year, country,duration, created_at,poster_url,video_url) VALUES (%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id",
                        (title,description,release_year,country,duration,datanow,poster_url,video_url))
         movie_id = cursor.fetchone()[0]
-        now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
                        (admin,"insert","movie",movie_id,now))
         conn.commit()
@@ -69,17 +69,22 @@ def Statistic(movie_id):
     conn = get_connection()
     try:
         cursor = conn.cursor()
-        cursor.execute("SELECT rating FROM ratings WHERE movie_id = %s",(movie_id,))
+        cursor.execute("SELECT r.rating, u.role FROM ratings r JOIN users u ON u.id = r.user_id WHERE r.movie_id = %s",(movie_id,))
         ratings = cursor.fetchall()
         if not ratings:
             return {"avg_rating":0,"users":0}
         i=0
         count = 0
-        for rating in ratings:
-            i+=rating[0]
-            count+=1
-        avgrating = i/count
-        return {"avg_rating":round(avgrating,1),"users":count}
+        total_count = 0
+        for rating,role in ratings:
+            if role == "critic":
+                count=10
+            else:
+                count=1
+            i+=rating*count
+            total_count+=count
+        avgrating = i/total_count
+        return {"avg_rating":round(avgrating,1),"users":len(rating)}
     except Exception:
         raise HTTPException(status_code=400)
     finally:
@@ -124,7 +129,7 @@ def update_movies(movie_id, data ,admin):
         ishave = cursor.fetchone()
         if ishave is None:
             raise HTTPException(status_code=404, detail="Фильм не найден")
-        now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
                        (admin["id"],"update","movies",movie_id,now))
         conn.commit()
