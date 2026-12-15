@@ -84,7 +84,7 @@ def Statistic(movie_id):
             i+=rating*count
             total_count+=count
         avgrating = i/total_count
-        return {"avg_rating":round(avgrating,1),"users":len(rating)}
+        return {"avg_rating":round(avgrating,1),"users":len(ratings)}
     except Exception:
         raise HTTPException(status_code=400)
     finally:
