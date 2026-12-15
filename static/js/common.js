@@ -215,12 +215,10 @@ export const features = {
     adminComments: true, // GET /admin/comments/list
     stats: true, // GET /admin/stats
     editMovie: true, // PATCH /admin/movies/{id}/edit
-    criticRole: false // Когда ChangeRole начнёт принимать critic и рейтинг будет учитывать вес
+    criticRole: true // Когда ChangeRole начнёт принимать critic и рейтинг будет учитывать вес
 };
 export const pendingMessage = 'Интерфейс готов. Для этой функции ещё нужно реализовать API в FastAPI.';
 export async function futureApi(feature, path, options) {
-    if (!features[feature])
-        throw new Error(pendingMessage);
     return api(path, options);
 }
 

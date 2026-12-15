@@ -366,7 +366,7 @@ def EditGenres(id:int,data:GenresInsert,admin = Depends(AdminVerify)):
         raise s
 
 @app.get("/admin/stats")
-def GetStatic(admin = Depends(AdminVerify)):
+def GetStaticss(admin = Depends(AdminVerify)):
     if admin is None:
         raise HTTPException(status_code=403)
     try:

@@ -44,18 +44,36 @@ function button(label, handler, cls = 'ghost') {
 }
 async function stats() {
     try {
-        const r = await futureApi('stats', '/admin/stats', { auth: true });
-        if (!isAdmin())
-            return;
-        $('stats').replaceChildren(...Object.entries({ movies: 'Фильмы', users: 'Пользователи', comments: 'Комментарии', ratings: 'Оценки', blocked: 'Заблокированы', views: 'Просмотры (записи истории)' }).map(([k, label]) => {
-            const n = el('div', null, 'stat');
-            n.append(el('strong', r[k]), el('span', label, 'muted'));
-            return n;
-        }));
+        const r = await api('/admin/stats', {
+            method: 'GET',
+            auth: true
+        });
+
+        const labels = {
+            movies: 'Фильмы',
+            users: 'Пользователи',
+            comments: 'Комментарии',
+            ratings: 'Оценки',
+            blocked: 'Заблокированы',
+            views: 'Просмотры'
+        };
+
+        $('stats').replaceChildren(
+            ...Object.entries(labels).map(([key, label]) => {
+                const n = el('div', null, 'stat');
+
+                n.append(
+                    el('strong', r[key] ?? '—'),
+                    el('span', label, 'muted')
+                );
+
+                return n;
+            })
+        );
     }
     catch (e) {
-        if (isAdmin())
-            empty($('stats'), e.message);
+        empty($('stats'), e.message);
+        console.error('Ошибка статистики:', e);
     }
 }
 let genreFormVersion = 0;
