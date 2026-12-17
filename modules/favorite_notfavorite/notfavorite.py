@@ -23,7 +23,7 @@ def NotFavMovie(user_id,movie_id):
         id = cursor.fetchone()[0]
         now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
         cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
-                       (user_id,"notfav","user",now))
+                       (user_id,"notfavorite","user",now))
         conn.commit()
         return {
             "id": id,

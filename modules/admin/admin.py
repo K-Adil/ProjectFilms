@@ -44,7 +44,7 @@ def WatchLogsAdmin(admin_id):
             raise HTTPException(status_code=401, detail="Такого id не существует")
         if ishave[0] not in ("super_admin","admin"):
             raise HTTPException(status_code=401, detail="У вас нет прав")
-        cursor.execute("SELECT * FROM admin_logs")
+        cursor.execute("SELECT * FROM admin_logs ORDER BY created_at DESC")
         log = cursor.fetchall()
         return[{"admin_id": x[1], "action": x[2], "target_type" : x[3], "target_id": x[4], "created_at": x[5]} for x in log]
     except:
@@ -62,7 +62,7 @@ def WatchLogsUsers(admin_id):
             raise HTTPException(status_code=401, detail="Такого id не существует")
         if ishave[0] not in ("super_admin","admin"):
             raise HTTPException(status_code=401, detail="У вас нет прав")
-        cursor.execute("SELECT * FROM user_logs")
+        cursor.execute("SELECT * FROM user_logs ORDER BY created_at DESC")
         log = cursor.fetchall()
         return[{"user_id": x[1], "action": x[2], "target_type" : x[3], "created_at": x[4]} for x in log]
     except:

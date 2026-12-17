@@ -20,7 +20,7 @@ def RatingsMovie(user_id,movie_id,rating):
             cursor.execute("INSERT INTO ratings(user_id, movie_id, rating, created_at) VALUES (%s,%s,%s,%s) ON CONFLICT (user_id,movie_id) DO UPDATE SET rating = EXCLUDED.rating RETURNING id",
                         (user_id,movie_id,rating,datanow))
             id = cursor.fetchone()[0]
-            now = datetime.now(timezone.utc).isoformat()
+            now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
             cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
                         (user_id,"Rating","critic",now))
             conn.commit()
@@ -35,7 +35,7 @@ def RatingsMovie(user_id,movie_id,rating):
         cursor.execute("INSERT INTO ratings(user_id, movie_id, rating, created_at) VALUES (%s,%s,%s,%s) ON CONFLICT (user_id,movie_id) DO UPDATE SET rating = EXCLUDED.rating RETURNING id",
                         (user_id,movie_id,rating,datanow))
         id = cursor.fetchone()[0]
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
         cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
                     (user_id,"Rating","user",now))
         conn.commit()
