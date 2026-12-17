@@ -41,6 +41,44 @@ def BanUser(admin, user_id):
     finally:
         conn.close()
 
+def UnBanUser(admin, user_id):
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+
+        cursor.execute("SELECT role FROM users WHERE id = %s",(admin,))
+        admin_data = cursor.fetchone()
+        if admin_data is None:
+            raise HTTPException(status_code=401, detail="Администратор не найден")
+        admin_role = admin_data[0]
+        if admin_role not in ("super_admin", "admin"):
+            raise HTTPException(status_code=401, detail="У вас нет прав")
+        cursor.execute("SELECT role, ban FROM users WHERE id = %s",(user_id,))
+        user_data = cursor.fetchone()
+        if user_data is None:
+            raise HTTPException(status_code=401, detail="Пользователь не найден")
+        user_role = user_data[0]
+        isbaned = user_data[1]
+        if not isbaned:
+            return {"message": "У пользователя не было бана"}
+        if admin == user_id:
+            raise HTTPException(status_code=401, detail="Нельзя разблокировать себя")
+        if admin_role == "admin" and user_role == "admin":
+            raise HTTPException(status_code=401, detail="Администратор не может разблокировать другого администратора")
+        now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
+        cursor.execute("UPDATE users SET ban = FALSE WHERE id = %s",(user_id,))
+        cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
+                       (admin,"UnBan",user_role,user_id,now))
+        conn.commit()
+        return {"message": "Пользователь разблокирован"}
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
+
 def ChangeRole(admin_id, user_id, role):
     conn = get_connection()
     try:

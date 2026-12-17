@@ -25,7 +25,7 @@ function table(target, rows, columns, actions) {
     }
     t.append(body);
     $(target).replaceChildren(t);
-}
+} 
 function button(label, handler, cls = 'ghost') {
     const b = el('button', label, 'btn ' + cls);
     b.onclick = async () => {
@@ -161,19 +161,56 @@ async function loadTab() {
             ] : null);
         }
         else if (tab === 'users') {
-            rows = await futureApi('usersList', '/admin/users/list', { auth: true });
+            rows = await futureApi(
+                'usersList',
+                '/admin/users/list',
+                { auth: true }
+            );
+
             if (n !== epoch)
                 return;
-            table(target, rows, [['id', 'ID'], ['username', 'Имя'], ['email', 'Почта'], ['role', 'Роль'], ['ban', 'Бан']], r => {
+
+            table(target, rows, [
+                ['id', 'ID'],
+                ['username', 'Имя'],
+                ['email', 'Почта'],
+                ['role', 'Роль'],
+                ['ban', 'Бан']
+            ], r => {
                 const buttons = [];
-                if (!r.ban && r.id !== user.user_id && r.role !== 'super_admin' && (isSuper() || r.role !== 'admin'))
-                    buttons.push(button('Бан', () => ban(r.id), 'danger'));
-                if (isSuper() && r.id !== user.user_id && r.role !== 'super_admin')
+
+                if (
+                    r.id !== user.user_id &&
+                    r.role !== 'super_admin' &&
+                    (isSuper() || r.role !== 'admin')
+                ) {
+                    if (r.ban) {
+                        buttons.push(
+                            button('Разбанить', () => unban(r.id))
+                        );
+                    }
+                    else {
+                        buttons.push(
+                            button('Бан', () => ban(r.id), 'danger')
+                        );
+                    }
+                }
+
+                if (
+                    isSuper() &&
+                    r.id !== user.user_id &&
+                    r.role !== 'super_admin'
+                ) {
                     buttons.push(button('Роль', async () => {
                         $('roleForm').elements.id.value = r.id;
                         $('roleForm').elements.role.value = r.role;
-                        $('roleForm').scrollIntoView({ block: 'nearest' });
+
+                        $('roleForm').scrollIntoView({
+                            block: 'nearest'
+                        });
                     }));
+                }
+
                 return buttons;
             });
         }
@@ -228,6 +265,19 @@ async function ban(id) {
         return;
     await api(`/admin/users/${id}/ban`, { method: 'PATCH', auth: true });
     toast('Пользователь заблокирован');
+    await refresh();
+}
+async function unban(id) {
+    if (!confirm(`Разблокировать пользователя #${id}?`))
+        return;
+
+    const result = await api(`/admin/users/${id}/unban`, {
+        method: 'PATCH',
+        auth: true
+    });
+
+    toast(result.message);
+
     await refresh();
 }
 async function deleteComment(id) {

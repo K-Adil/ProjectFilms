@@ -8,7 +8,7 @@ from repository.classim import SearchFilm, FilterFilms, SortFilms, Pagination, C
 from database.bd import create_table
 from core.autification import GetCurrectUser, LogOut, AdminVerify, SuperAdminVerify, Login, Register
 from modules.comments.comments import DeleteCommentUser,PostComment,CommentView, CommentsListAll, delete_yourself_comment
-from modules.user.user import BanUser, ChangeRole
+from modules.user.user import BanUser, ChangeRole, UnBanUser
 from modules.movies.movie import DeleteMovie, InsertNewMovies, ShowMovie, update_movies
 from modules.genre.genre import select_genres,select_all_genres,edit_to_movie_genre,insert_genre,delete_genres,update_genres,InsertGenresToMovie
 from modules.ratings.rating import RatingsMovie
@@ -118,6 +118,15 @@ def BanUsers(user_id:int, admin=Depends(AdminVerify)):
     except Exception as s:
         raise s
 
+@app.patch("/admin/users/{user_id}/unban")
+def UnBanUsers(user_id:int, admin=Depends(AdminVerify)):
+    if admin is None:
+        raise HTTPException(status_code=403)
+    try:
+        return UnBanUser(admin["id"],user_id)
+    except Exception as s:
+        raise s
+    
 @app.patch("/admin/users/{user_id}/chande_role")
 def ChangeUsersRole(user_id:int,role:str, admin=Depends(SuperAdminVerify)):
     if admin is None:
