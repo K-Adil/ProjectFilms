@@ -32,6 +32,6 @@ class WatchProgress(BaseModel):
 
 class UpdateGenresMovie(BaseModel):
     genres: list[int] = Field(default_factory=list)
-    
+
 class GenresInsert(BaseModel):
     name: str = Field(min_length=1)

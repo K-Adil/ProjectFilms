@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Depends, Request
+from fastapi import FastAPI, HTTPException, Depends, Request, Query
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from fastapi.security import OAuth2PasswordBearer
@@ -91,7 +91,7 @@ def Pagination(page:int, limit:int = 10):
         raise HTTPException(e)
 
 @app.get("/movies/catalog")
-def GetCatalogFilms(title: str = None,year: int = None,sort: str = "asc",page: int = 1,limit: int = 10, genre_id: int = None):
+def GetCatalogFilms(title: str = None,year: int = None,sort: str = "asc",page: int = 1,limit: int = 10, genre_id: list[int] | None = Query(default=None)):
     try:
         return CatalogFilms(title,year,sort,page,limit, genre_id)
     except ValueError as e:

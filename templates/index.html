@@ -26,7 +26,21 @@
         <form id="filters" class="filters">
             <label class="grow">Название<input name="title" placeholder="Поиск фильма…" type="search"></label>
             <label>Год<input name="year" type="number" min="1888" max="2100" placeholder="Любой"></label>
-            <label>Жанр<select name="genre_id" id="genreFilter" disabled><option value="">Все жанры</option></select><small id="genreFilterStatus" class="muted"></small></label>
+            <div class="genre-filter">
+                <span class="genre-label">Жанры</span>
+
+                <details id="genreDropdown">
+                    <summary id="genreSummary">
+                        Все жанры
+                    </summary>
+
+                    <div class="genre-options">
+                        <div id="genreFilter"></div>
+
+                        <small id="genreFilterStatus"></small>
+                    </div>
+                </details>
+            </div>
             <label>Сортировка<select name="sort"><option value="desc">Сначала новые</option><option value="asc">Сначала старые</option></select></label>
             <button class="btn primary">Найти</button>
             <button type="reset" class="btn ghost">Сбросить</button>
@@ -40,5 +54,5 @@
     </section>
 {% endblock %}
 {% block scripts %}
-    <script type="module" src="/static/js/catalog.js"></script>
+     <script type="module" src="/static/js/catalog.js?v=7"></script>
 {% endblock %}

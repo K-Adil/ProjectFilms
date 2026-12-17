@@ -82,7 +82,7 @@ def Pagination(page, limit):
     finally:
         conn.close()
 
-def CatalogFilms(title,year,sort,page,limit, genre_id):
+def CatalogFilms(title,year,sort,page,limit, genre_id:list):
     if page < 1 or limit < 1:
         raise HTTPException(status_code=400)
     conn = get_connection()
@@ -99,8 +99,9 @@ def CatalogFilms(title,year,sort,page,limit, genre_id):
             params.append(year)
 
         if genre_id is not None:
-            conditions.append("EXISTS (SELECT id FROM movies_genres mg WHERE mg.movie_id = movies.id AND mg.genre_id = %s)")
-            params.append(genre_id)
+            for i in genre_id:
+                conditions.append("EXISTS (SELECT id FROM movies_genres mg WHERE mg.movie_id = movies.id AND mg.genre_id = %s)")
+                params.append(i)
         where = ""
         if conditions:
             where = " WHERE " + " AND ".join(conditions)
