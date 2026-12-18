@@ -1,7 +1,7 @@
 from fastapi import HTTPException
 from datetime import datetime, timezone
 from database.bd import get_connection
-
+from core.config import password_hash
 def BanUser(admin, user_id):
     conn = get_connection()
     try:
@@ -135,3 +135,69 @@ def Collection(collection,user):
         raise HTTPException(status_code=400)
     finally:
         conn.close()
+
+def change_password(user_id,password,new_password):
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT password,role FROM users WHERE id = %s",(user_id,))
+        data = cursor.fetchone()
+        if data is None:
+            raise HTTPException(status_code=401)
+        if data[1] == "super_admin":
+            raise HTTPException(status_code=400, detail="Нельзя менять пароль супер админу")
+        if password_hash.verify(password,data[0]):
+            hash_pass = password_hash.hash(new_password)
+            cursor.execute("UPDATE users SET password = %s WHERE id = %s",(hash_pass,user_id))
+            now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
+            if data[1] == "admin":
+                cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
+                            (user_id,"Change password",data[1],user_id,now))
+            else:
+                cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
+                            (user_id,"Change password",data[1],now))
+            conn.commit()
+            return {"message": "Пароль изменен"}
+        else:
+            raise HTTPException(status_code=400, detail="Неправильный пароль")
+    except HTTPException:
+        conn.rollback()
+        raise
+    except Exception:
+        conn.rollback()
+        raise HTTPException(status_code=400)
+    finally:
+        conn.close()
+
+def change_username(user_id,new_username):
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT username,role FROM users WHERE id = %s",(user_id,))
+        data = cursor.fetchone()
+        if data is None:
+            raise HTTPException(status_code=401)
+        if data[1] == "super_admin":
+            raise HTTPException(status_code=400, detail="Нельзя менять имя супер админу")
+        cursor.execute("SELECT username FROM users WHERE username = %s",(new_username,))
+        ishave = cursor.fetchone()
+        if ishave is not None:
+            raise HTTPException(status_code=400, detail="Имя занято")
+        cursor.execute("UPDATE users SET username = %s WHERE id = %s",(new_username,user_id))
+        now = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
+        if data[1] == "admin":
+            cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
+                            (user_id,f"Change username to {new_username}",data[1],user_id,now))
+        else:
+            cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
+                            (user_id,f"Change username to {new_username}",data[1],now))
+        conn.commit()
+        return {"message": "username изменен"}
+    except HTTPException:
+        conn.rollback()
+        raise
+    except Exception:
+        conn.rollback()
+        raise HTTPException(status_code=400)
+    finally:
+        conn.close()    

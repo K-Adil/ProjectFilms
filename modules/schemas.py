@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field, EmailStr
-
+from typing import Literal
 class LoginRequest(BaseModel):
     username: str = Field(min_length=3,max_length=40)
     password: str = Field(min_length=8)
@@ -35,3 +35,6 @@ class UpdateGenresMovieRequest(BaseModel):
 
 class GenresInsertRequest(BaseModel):
     name: str = Field(min_length=1)
+
+class ReactionRequest(BaseModel):
+    reaction: Literal[-1,1]

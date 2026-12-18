@@ -98,3 +98,55 @@ def delete_yourself_comment(id,user_id,movie_id):
         raise HTTPException(status_code=404)
     finally:
         conn.close()
+
+def add_reaction(user_id,comment_id,reaction):
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT id FROM comments WHERE id = %s",(comment_id,))
+        ishave = cursor.fetchone()
+        if ishave is None:
+            raise HTTPException(status_code=404)
+        cursor.execute("INSERT INTO comments_reaction(user_id,comment_id,reaction) VALUES(%s,%s,%s) ON CONFLICT (user_id,comment_id) DO UPDATE SET reaction = EXCLUDED.reaction",(user_id,comment_id,reaction))
+        conn.commit()
+        return{"message":"Реакция поставлена"}
+    except HTTPException:
+        conn.rollback()
+        raise HTTPException(status_code=404)
+    except Exception:
+        conn.rollback()
+        raise HTTPException(status_code=404)
+    finally:
+        conn.close()
+
+def delete_reaction(user_id,comment_id):
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT id FROM comments WHERE id = %s",(comment_id,))
+        ishave = cursor.fetchone()
+        if ishave is None:
+            raise HTTPException(status_code=404)
+        cursor.execute("DELETE FROM comments_reaction WHERE user_id = %s AND comment_id = %s",(user_id,comment_id))
+        conn.commit()
+        return{"message":"Реакция удалена"}
+    except HTTPException:
+        conn.rollback()
+        raise HTTPException(status_code=404)
+    except Exception:
+        conn.rollback()
+        raise HTTPException(status_code=404)
+    finally:
+        conn.close()
+
+def show_reactions(comment_id):
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT COUNT(*) FILTER (WHERE reaction = 1), COUNT(*) FILTER (WHERE reaction = -1) FROM comments_reaction WHERE comment_id = %s",(comment_id,))
+        data = cursor.fetchone()
+        return {"comment_id":comment_id,"likes":data[0],"dislikes":data[1]}
+    except Exception:
+        raise HTTPException(status_code=400)
+    finally:
+        conn.close()

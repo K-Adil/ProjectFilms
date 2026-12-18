@@ -3,11 +3,11 @@ from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from fastapi.security import OAuth2PasswordBearer
 from fastapi.security import OAuth2PasswordRequestForm
-from modules.schemas import LoginRequest, RegisterRequest, CommentPostRequest, AdminCreaterRequest, InsertNewMovieRequest, WatchProgressRequest, UpdateGenresMovieRequest, GenresInsertRequest
+from modules.schemas import LoginRequest, RegisterRequest, CommentPostRequest, AdminCreaterRequest, InsertNewMovieRequest, WatchProgressRequest, UpdateGenresMovieRequest, GenresInsertRequest, ReactionRequest
 from repository.classim import SearchFilm, FilterFilms, SortFilms, Pagination, CatalogFilms,Collection,select_progress,progress_insert
 from database.bd import create_table
 from core.autification import GetCurrectUser, LogOut, AdminVerify, SuperAdminVerify, Login, Register
-from modules.comments.comments import DeleteCommentUser,PostComment,CommentView, CommentsListAll, delete_yourself_comment
+from modules.comments.comments import DeleteCommentUser,PostComment,CommentView, CommentsListAll, delete_yourself_comment, show_reactions, add_reaction, delete_reaction
 from modules.user.user import BanUser, ChangeRole, UnBanUser
 from modules.movies.movie import DeleteMovie, InsertNewMovies, ShowMovie, update_movies
 from modules.genre.genre import select_genres,select_all_genres,edit_to_movie_genre,insert_genre,delete_genres,update_genres,InsertGenresToMovie
@@ -382,4 +382,28 @@ def GetStaticss(admin = Depends(AdminVerify)):
        return get_admin_stast()
     except Exception as s:
         raise s
-    
+
+@app.get("/comments/{id}/reaction")
+def GetReactionComment(id:int):
+    return show_reactions(id)
+
+@app.put("/comments/{id}/reaction")
+def PutReactionComment(id:int, reaction:ReactionRequest, data = Depends(GetCurrectUser)):
+    if data is None:
+        raise HTTPException(status_code=401)
+    try:
+        return add_reaction(data["id"],id,reaction.reaction)
+    except Exception as s:
+        raise s
+
+@app.delete("/comments/{id}/reaction")
+def DeleteReactionComment(id:int, data = Depends(GetCurrectUser)):
+    if data is None:
+        raise HTTPException(status_code=401)
+    try:
+        return delete_reaction(data["id"],id)
+    except Exception as s:
+        raise s
+
+
+

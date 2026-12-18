@@ -107,7 +107,145 @@ player.addEventListener('error', () => {
         'Не удалось воспроизвести видео. Проверь прямую ссылку и формат файла.';
 });
 
+function createCommentReactions(commentId) {
+    const template = $('reactionTemplate');
 
+    const box = template.content
+        .firstElementChild.cloneNode(true);
+
+    const likeButton = box.querySelector('.like-btn');
+    const dislikeButton = box.querySelector('.dislike-btn');
+    const removeButton = box.querySelector('.remove-reaction');
+
+    const likesCount = box.querySelector('.likes-count');
+    const dislikesCount = box.querySelector('.dislikes-count');
+
+    const path = `/comments/${commentId}/reaction`;
+
+    removeButton.hidden = !user;
+
+
+    // Получение количества реакций
+
+    async function loadReactions() {
+        try {
+            const data = await api(path);
+
+            likesCount.textContent = data.likes;
+            dislikesCount.textContent = data.dislikes;
+        }
+        catch (e) {
+            likesCount.textContent = '—';
+            dislikesCount.textContent = '—';
+
+            console.error(e);
+        }
+    }
+
+
+    // Блокировка кнопок во время запроса
+
+    function setDisabled(value) {
+        likeButton.disabled = value;
+        dislikeButton.disabled = value;
+        removeButton.disabled = value;
+    }
+
+
+    // Отображение выбранной реакции
+
+    function showSelected(reaction) {
+        likeButton.classList.toggle(
+            'active', reaction === 1
+        );
+
+        dislikeButton.classList.toggle(
+            'active', reaction === -1
+        );
+    }
+
+
+    // Добавление или изменение реакции
+
+    async function putReaction(reaction) {
+        if (!user) {
+            toast('Сначала войди в аккаунт', true);
+            return;
+        }
+
+        setDisabled(true);
+
+        try {
+            const result = await api(path, {
+                method: 'PUT',
+                auth: true,
+                body: {
+                    reaction: reaction
+                }
+            });
+
+            showSelected(reaction);
+
+            await loadReactions();
+
+            toast(result.message);
+        }
+        catch (e) {
+            toast(e.message, true);
+        }
+        finally {
+            setDisabled(false);
+        }
+    }
+
+
+    // Удаление реакции
+
+    async function deleteReaction() {
+        if (!user) {
+            return;
+        }
+
+        setDisabled(true);
+
+        try {
+            const result = await api(path, {
+                method: 'DELETE',
+                auth: true
+            });
+
+            showSelected(0);
+
+            await loadReactions();
+
+            toast(result.message);
+        }
+        catch (e) {
+            toast(e.message, true);
+        }
+        finally {
+            setDisabled(false);
+        }
+    }
+
+
+    // Обработчики кнопок
+
+    likeButton.onclick = () => putReaction(1);
+
+    dislikeButton.onclick = () => putReaction(-1);
+
+    removeButton.onclick = deleteReaction;
+
+
+    // Первоначальная загрузка реакций
+
+    setDisabled(true);
+
+    loadReactions().finally(() => setDisabled(false));
+
+    return box;
+}
 // Загрузка и удаление комментариев
 
 async function loadComments() {
@@ -141,6 +279,8 @@ async function loadComments() {
                 el('div', c.created_at, 'muted'),
                 el('p', c.text)
             );
+            
+            n.append(createCommentReactions(c.id));
 
             // Проверка принадлежности комментария
 

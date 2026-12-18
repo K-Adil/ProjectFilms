@@ -95,6 +95,14 @@ def create_table():
             id SERIAL PRIMARY KEY,
             token TEXT UNIQUE NOT NULL,
             time_exp TEXT NOT NULL)""")
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS comments_reaction(
+            id SERIAL PRIMARY KEY,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            comment_id INTEGER NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+            reaction INT NOT NULL CHECK (reaction IN (1 , -1)),
+            UNIQUE(user_id,comment_id))""")
+        
         conn.commit()
     except Exception:
         conn.rollback()
