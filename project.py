@@ -3,7 +3,7 @@ from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
 from fastapi.security import OAuth2PasswordBearer
 from fastapi.security import OAuth2PasswordRequestForm
-from modules.schemas import LoginRequest, RegisterRequest, CommentPost, AdminCreater, InsertNewMovie, WatchProgress, UpdateGenresMovie, GenresInsert
+from modules.schemas import LoginRequest, RegisterRequest, CommentPostRequest, AdminCreaterRequest, InsertNewMovieRequest, WatchProgressRequest, UpdateGenresMovieRequest, GenresInsertRequest
 from repository.classim import SearchFilm, FilterFilms, SortFilms, Pagination, CatalogFilms,Collection,select_progress,progress_insert
 from database.bd import create_table
 from core.autification import GetCurrectUser, LogOut, AdminVerify, SuperAdminVerify, Login, Register
@@ -40,7 +40,7 @@ def LoginRoute(data: LoginRequest):
     try:
         return Login(data.username, data.password)
     except ValueError as e:
-        raise HTTPException(status_code=401,detail=str(e))
+        raise HTTPException(status_code=400,detail=str(e))
 
 @app.post("/logout")
 def LoginOutUser(token: str = Depends(oauth2),user=Depends(GetCurrectUser)):
@@ -54,21 +54,21 @@ def RegisterRoute(data: RegisterRequest):
     try:
         return Register(data.email,data.username,data.password)
     except ValueError as e:
-        raise HTTPException(status_code=401,detail=str(e))
+        raise HTTPException(status_code=400,detail=str(e))
 
 @app.get("/movies/search")
 def GetSearchFilms(title: str):
     try:
         return SearchFilm(title)
     except ValueError as e:
-        raise HTTPException(status_code=401,detail=str(e))
+        raise HTTPException(status_code=400,detail=str(e))
 
 @app.get("/movies/filter")
 def GetFilterFilms(year:int):
     try:
         return FilterFilms(year)
     except ValueError as e:
-        raise HTTPException(status_code=401,detail=str(e))
+        raise HTTPException(status_code=400,detail=str(e))
     except HTTPException as e:
         raise HTTPException(e)
     
@@ -77,16 +77,16 @@ def GetSortFilms(sort:str):
     try:
         return SortFilms(sort)
     except ValueError as e:
-        raise HTTPException(status_code=401,detail=str(e))
+        raise HTTPException(status_code=400,detail=str(e))
     except HTTPException as e:
         raise HTTPException(e)
 
 @app.get("/movies")
-def Pagination(page:int, limit:int = 10):   
+def GetPagination(page:int, limit:int = 10):   
     try:
         return Pagination(page, limit)
     except ValueError as e:
-        raise HTTPException(status_code=401,detail=str(e))
+        raise HTTPException(status_code=400,detail=str(e))
     except HTTPException as e:
         raise HTTPException(e)
 
@@ -95,17 +95,17 @@ def GetCatalogFilms(title: str = None,year: int = None,sort: str = "asc",page: i
     try:
         return CatalogFilms(title,year,sort,page,limit, genre_id)
     except ValueError as e:
-        raise HTTPException(status_code=401,detail=str(e))
+        raise HTTPException(status_code=400,detail=str(e))
     except HTTPException as e:
         raise HTTPException(e)
 
 
 @app.post("/movies/{movie_id}/comment")
-def GetPostComment(movie_id:int,text:CommentPost, current_user: dict = Depends(GetCurrectUser)):
+def GetPostComment(movie_id:int,text:CommentPostRequest, current_user: dict = Depends(GetCurrectUser)):
     try:
         return PostComment(movie_id,text,current_user)
     except ValueError as e:
-        raise HTTPException(status_code=401,detail=str(e))
+        raise HTTPException(status_code=400,detail=str(e))
     except HTTPException as e:
         raise HTTPException(e)
 
@@ -164,7 +164,7 @@ def DeleteComments(comment_id:int, admin=Depends(AdminVerify)):
         raise s
 
 @app.post("/admin/movies/insert")
-def PostNewMovie(data:InsertNewMovie, admin=Depends(AdminVerify)):
+def PostNewMovie(data:InsertNewMovieRequest, admin=Depends(AdminVerify)):
     if admin is None:
         raise HTTPException(status_code=403)
     try:
@@ -179,7 +179,7 @@ def GetMovie(movie_id:int):
     try:
         return ShowMovie(movie_id)
     except ValueError as e:
-        raise HTTPException(status_code=401,detail=str(e))
+        raise HTTPException(status_code=400,detail=str(e))
     except HTTPException as e:
         raise HTTPException(e)
 
@@ -206,7 +206,7 @@ def WatchSuperAdminLogs(admin=Depends(SuperAdminVerify)):
         raise s
 
 @app.patch("/admin/users/create")
-def NewAdmin(admin_data:AdminCreater, admin=Depends(SuperAdminVerify)):
+def NewAdmin(admin_data:AdminCreaterRequest, admin=Depends(SuperAdminVerify)):
     if admin is None:
         raise HTTPException(status_code=403)
     try:
@@ -262,7 +262,7 @@ def GetCommentView(id:int):
     try:
         return CommentView(id)
     except ValueError as e:
-        raise HTTPException(status_code=401,detail=str(e))
+        raise HTTPException(status_code=400,detail=str(e))
     except HTTPException as e:
         raise HTTPException(e)
 
@@ -303,7 +303,7 @@ def GetProgress(movie_id: int,user=Depends(GetCurrectUser)):
         raise s
 
 @app.put("/me/history/{movie_id}")
-def PutProgress(movie_id: int , data: WatchProgress, user = Depends(GetCurrectUser)):
+def PutProgress(movie_id: int , data: WatchProgressRequest, user = Depends(GetCurrectUser)):
     if user is None:
         raise HTTPException(status_code=401)
     try:
@@ -316,7 +316,7 @@ def GetGenres(movie_id:int):
     try:
         return select_genres(movie_id)
     except ValueError as e:
-        raise HTTPException(status_code=401,detail=str(e))
+        raise HTTPException(status_code=400,detail=str(e))
     except HTTPException as e:
         raise HTTPException(e)
         
@@ -325,12 +325,12 @@ def GetAllGenres():
     try:
         return select_all_genres()
     except ValueError as e:
-        raise HTTPException(status_code=401,detail=str(e))
+        raise HTTPException(status_code=400,detail=str(e))
     except HTTPException as e:
         raise HTTPException(e)
 
 @app.patch("/admin/movies/{movie_id}/edit")
-def EditMoviePatch(movie_id:int, data: InsertNewMovie ,admin = Depends(AdminVerify)):
+def EditMoviePatch(movie_id:int, data: InsertNewMovieRequest ,admin = Depends(AdminVerify)):
     if admin is None:
         raise HTTPException(status_code=403)
     try:
@@ -339,7 +339,7 @@ def EditMoviePatch(movie_id:int, data: InsertNewMovie ,admin = Depends(AdminVeri
         raise s
 
 @app.put("/admin/movies/{movie_id}/genres")
-def EditMovieGenresPatch(movie_id:int, data: UpdateGenresMovie ,admin = Depends(AdminVerify)):
+def EditMovieGenresPatch(movie_id:int, data: UpdateGenresMovieRequest ,admin = Depends(AdminVerify)):
     if admin is None:
         raise HTTPException(status_code=403)
     try:
@@ -348,7 +348,7 @@ def EditMovieGenresPatch(movie_id:int, data: UpdateGenresMovie ,admin = Depends(
         raise s
 
 @app.post("/admin/genres/insert")
-def PostGenres(data: GenresInsert ,admin = Depends(AdminVerify)):
+def PostGenres(data: GenresInsertRequest ,admin = Depends(AdminVerify)):
     if admin is None:
         raise HTTPException(status_code=403)
     try:
@@ -366,7 +366,7 @@ def DeleteGenres(id:int,admin = Depends(AdminVerify)):
         raise s
 
 @app.put("/admin/genres/{id}/edit")
-def EditGenres(id:int,data:GenresInsert,admin = Depends(AdminVerify)):
+def EditGenres(id:int,data:GenresInsertRequest,admin = Depends(AdminVerify)):
     if admin is None:
         raise HTTPException(status_code=403)
     try:

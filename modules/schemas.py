@@ -9,15 +9,15 @@ class RegisterRequest(BaseModel):
     username: str = Field(min_length=3,max_length=40)
     password: str = Field(min_length=8)
 
-class CommentPost(BaseModel):
+class CommentPostRequest(BaseModel):
     text: str = Field(min_length=1, max_length=3000)
 
-class AdminCreater(BaseModel):
+class AdminCreaterRequest(BaseModel):
     email: EmailStr
     username: str = Field(min_length=3,max_length=40)
     password: str = Field(min_length=8)
 
-class InsertNewMovie(BaseModel):
+class InsertNewMovieRequest(BaseModel):
     title: str = Field(min_length=1,max_length=40)
     description: str = Field(min_length=3)
     release_year: int
@@ -27,11 +27,11 @@ class InsertNewMovie(BaseModel):
     video_url: str
     genre_ids: list[int] = Field(default_factory=list)
 
-class WatchProgress(BaseModel):
+class WatchProgressRequest(BaseModel):
     progress: int = Field(ge=0, le=100)
 
-class UpdateGenresMovie(BaseModel):
+class UpdateGenresMovieRequest(BaseModel):
     genres: list[int] = Field(default_factory=list)
 
-class GenresInsert(BaseModel):
+class GenresInsertRequest(BaseModel):
     name: str = Field(min_length=1)
