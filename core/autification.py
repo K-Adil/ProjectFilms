@@ -7,7 +7,7 @@ from core.config import SECRET_KEY,ALGORITHM,password_hash
 
 oauth2 = OAuth2PasswordBearer(tokenUrl="/token")
 def CreateAccessToken(user_id, role):
-    expire = datetime.now(timezone.utc) + timedelta(minutes=30)
+    expire = datetime.now(timezone.utc) + timedelta(minutes=180)
     payload ={"sub": str(user_id),"role": role,"exp":expire}
     token = jwt.encode(payload, SECRET_KEY,algorithm=ALGORITHM)
     return token
