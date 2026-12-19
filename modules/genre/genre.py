@@ -104,7 +104,7 @@ def update_genres(id,data,admin):
     conn = get_connection()
     try:
         cursor = conn.cursor()
-        cursor.execute("SELECT id FROM movies WHERE id = %s",(id,))
+        cursor.execute("SELECT id FROM genres WHERE id = %s",(id,))
         ishave = cursor.fetchone()
         if ishave is None:
             raise HTTPException(status_code=404)

@@ -4,7 +4,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.security import OAuth2PasswordBearer
 from fastapi.security import OAuth2PasswordRequestForm
 from modules.schemas import LoginRequest, RegisterRequest, CommentPostRequest, AdminCreaterRequest, InsertNewMovieRequest, WatchProgressRequest, UpdateGenresMovieRequest, GenresInsertRequest, ReactionRequest
-from repository.classim import SearchFilm, FilterFilms, SortFilms, Pagination, CatalogFilms,Collection,select_progress,progress_insert
+from repository.classim import SearchFilm, FilterFilms, SortFilms, Pagination, CatalogFilms,Collection,select_progress,progress_insert,search_user
 from database.bd import create_table
 from core.autification import GetCurrectUser, LogOut, AdminVerify, SuperAdminVerify, Login, Register
 from modules.comments.comments import DeleteCommentUser,PostComment,CommentView, CommentsListAll, delete_yourself_comment, show_reactions, add_reaction, delete_reaction
@@ -12,7 +12,7 @@ from modules.user.user import BanUser, ChangeRole, UnBanUser
 from modules.movies.movie import DeleteMovie, InsertNewMovies, ShowMovie, update_movies
 from modules.genre.genre import select_genres,select_all_genres,edit_to_movie_genre,insert_genre,delete_genres,update_genres,InsertGenresToMovie
 from modules.ratings.rating import RatingsMovie
-from modules.admin.admin import WatchLogsAdmin, WatchLogsUsers, CreateUserAdmin, UserListAll, get_admin_stast
+from modules.admin.admin import WatchLogsAdmin, WatchLogsUsers, CreateUserAdmin, UserListAll, get_admin_stast,SearchWatchLogsUsers,SearchWatchLogsAdmin
 from modules.favorite_notfavorite.favorite import FavMovie
 from modules.favorite_notfavorite.notfavorite import NotFavMovie
 
@@ -69,8 +69,8 @@ def GetFilterFilms(year:int):
         return FilterFilms(year)
     except ValueError as e:
         raise HTTPException(status_code=400,detail=str(e))
-    except HTTPException as e:
-        raise HTTPException(e)
+    except HTTPException:
+        raise
     
 @app.get("/movies/sort")
 def GetSortFilms(sort:str):
@@ -78,8 +78,8 @@ def GetSortFilms(sort:str):
         return SortFilms(sort)
     except ValueError as e:
         raise HTTPException(status_code=400,detail=str(e))
-    except HTTPException as e:
-        raise HTTPException(e)
+    except HTTPException:
+        raise
 
 @app.get("/movies")
 def GetPagination(page:int, limit:int = 10):   
@@ -87,8 +87,8 @@ def GetPagination(page:int, limit:int = 10):
         return Pagination(page, limit)
     except ValueError as e:
         raise HTTPException(status_code=400,detail=str(e))
-    except HTTPException as e:
-        raise HTTPException(e)
+    except HTTPException:
+        raise
 
 @app.get("/movies/catalog")
 def GetCatalogFilms(title: str = None,year: int = None,sort: str = "asc",page: int = 1,limit: int = 10, genre_id: list[int] | None = Query(default=None)):
@@ -96,8 +96,8 @@ def GetCatalogFilms(title: str = None,year: int = None,sort: str = "asc",page: i
         return CatalogFilms(title,year,sort,page,limit, genre_id)
     except ValueError as e:
         raise HTTPException(status_code=400,detail=str(e))
-    except HTTPException as e:
-        raise HTTPException(e)
+    except HTTPException:
+        raise
 
 
 @app.post("/movies/{movie_id}/comment")
@@ -106,8 +106,8 @@ def GetPostComment(movie_id:int,text:CommentPostRequest, current_user: dict = De
         return PostComment(movie_id,text,current_user)
     except ValueError as e:
         raise HTTPException(status_code=400,detail=str(e))
-    except HTTPException as e:
-        raise HTTPException(e)
+    except HTTPException:
+        raise
 
 @app.patch("/admin/users/{user_id}/ban")
 def BanUsers(user_id:int, admin=Depends(AdminVerify)):
@@ -135,7 +135,16 @@ def ChangeUsersRole(user_id:int,role:str, admin=Depends(SuperAdminVerify)):
         return ChangeRole(admin["id"],user_id,role)
     except Exception as s:
         raise s
-
+    
+@app.delete("/admin/movies/comment/delete")
+def DeleteComments(comment_id:int, admin=Depends(AdminVerify)):
+    if admin is None:
+        raise HTTPException(status_code=403)
+    try:
+        return DeleteCommentUser(admin["id"],comment_id)
+    except Exception as s:
+        raise s
+    
 @app.patch("/admin/movies/{movie_id}/delete")
 def DeleteMovies(movie_id:int, admin=Depends(AdminVerify)):
     if admin is None:
@@ -150,16 +159,7 @@ def DeleteYourselfComments(movie_id:int,comment_id:int, user=Depends(GetCurrectU
     if user is None:
         raise HTTPException(status_code=403)
     try:
-        return delete_yourself_comment(comment_id,user["id"],movie_id)
-    except Exception as s:
-        raise s
-
-@app.patch("/admin/movies/comment/delete")
-def DeleteComments(comment_id:int, admin=Depends(AdminVerify)):
-    if admin is None:
-        raise HTTPException(status_code=403)
-    try:
-        return DeleteCommentUser(admin["id"],comment_id)
+        return delete_yourself_comment(comment_id,user["id"],movie_id,user["role"])
     except Exception as s:
         raise s
 
@@ -168,8 +168,7 @@ def PostNewMovie(data:InsertNewMovieRequest, admin=Depends(AdminVerify)):
     if admin is None:
         raise HTTPException(status_code=403)
     try:
-        movie = InsertNewMovies(admin["id"],data.title,data.description,data.release_year,data.country,data.duration,data.poster_url,data.video_url) 
-        InsertGenresToMovie(movie["id"],data.genre_ids,admin)
+        movie = InsertNewMovies(admin["id"],data.title,data.description,data.release_year,data.country,data.duration,data.poster_url,data.video_url,data.genre_ids) 
         return movie
     except Exception as s:
         raise s
@@ -180,8 +179,8 @@ def GetMovie(movie_id:int):
         return ShowMovie(movie_id)
     except ValueError as e:
         raise HTTPException(status_code=400,detail=str(e))
-    except HTTPException as e:
-        raise HTTPException(e)
+    except HTTPException:
+        raise
 
 @app.get("/movie")
 def MoviePage(request: Request):
@@ -193,6 +192,24 @@ def WatchAdminLogs(admin=Depends(AdminVerify)):
         raise HTTPException(status_code=403)
     try:
         return WatchLogsUsers(admin["id"])
+    except Exception as s:
+        raise s
+
+@app.get("/admin/users/watchlogs/search")
+def SearchUsersLogs(user_id:int,admin=Depends(AdminVerify)):
+    if admin is None:
+        raise HTTPException(status_code=403)
+    try:
+        return SearchWatchLogsUsers(admin["id"],user_id)
+    except Exception as s:
+        raise s
+    
+@app.get("/admin/users/adminwatchlogs/search")
+def SearchAdminLogs(user_id:int,admin=Depends(AdminVerify)):
+    if admin is None:
+        raise HTTPException(status_code=403)
+    try:
+        return SearchWatchLogsAdmin(admin["id"],user_id)
     except Exception as s:
         raise s
 
@@ -263,8 +280,8 @@ def GetCommentView(id:int):
         return CommentView(id)
     except ValueError as e:
         raise HTTPException(status_code=400,detail=str(e))
-    except HTTPException as e:
-        raise HTTPException(e)
+    except HTTPException:
+        raise
 
 @app.get("/me/{collection}")
 def GetCollection(collection:str,user: dict = Depends(GetCurrectUser)):
@@ -317,17 +334,16 @@ def GetGenres(movie_id:int):
         return select_genres(movie_id)
     except ValueError as e:
         raise HTTPException(status_code=400,detail=str(e))
-    except HTTPException as e:
-        raise HTTPException(e)
-        
+    except HTTPException:
+        raise
 @app.get("/genres")
 def GetAllGenres():
     try:
         return select_all_genres()
     except ValueError as e:
         raise HTTPException(status_code=400,detail=str(e))
-    except HTTPException as e:
-        raise HTTPException(e)
+    except HTTPException:
+        raise
 
 @app.patch("/admin/movies/{movie_id}/edit")
 def EditMoviePatch(movie_id:int, data: InsertNewMovieRequest ,admin = Depends(AdminVerify)):
@@ -370,7 +386,7 @@ def EditGenres(id:int,data:GenresInsertRequest,admin = Depends(AdminVerify)):
     if admin is None:
         raise HTTPException(status_code=403)
     try:
-        return update_genres(id,data)
+        return update_genres(id,data,admin)
     except Exception as s:
         raise s
 
@@ -392,7 +408,7 @@ def PutReactionComment(id:int, reaction:ReactionRequest, data = Depends(GetCurre
     if data is None:
         raise HTTPException(status_code=401)
     try:
-        return add_reaction(data["id"],id,reaction.reaction)
+        return add_reaction(data["id"],id,reaction.reaction,data["role"])
     except Exception as s:
         raise s
 
@@ -401,9 +417,16 @@ def DeleteReactionComment(id:int, data = Depends(GetCurrectUser)):
     if data is None:
         raise HTTPException(status_code=401)
     try:
-        return delete_reaction(data["id"],id)
+        return delete_reaction(data["id"],id,data["role"])
     except Exception as s:
         raise s
 
-
+@app.get("/admin/users/search")
+def GetSearchUsers(user_id:int|None=None,username:str|None=None,admin = Depends(AdminVerify)):
+    if admin is None:
+        raise HTTPException(status_code=403)
+    try:
+        return search_user(user_id,username)
+    except Exception as s:
+        raise s
 

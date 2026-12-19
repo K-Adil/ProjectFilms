@@ -21,7 +21,7 @@ def DeleteCommentUser(admin,comment_id):
             raise HTTPException(status_code=404)
                 
         now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-        cursor.execute("DELETE FROM comments WHERE id = %s",(comment_id))
+        cursor.execute("DELETE FROM comments WHERE id = %s",(comment_id,))
 
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
                        (admin,"delete","comment",comment_id,now))
@@ -39,18 +39,21 @@ def PostComment(movie_id,text,current_user):
     conn = get_connection()
     try:
         cursor = conn.cursor()
-        cursor.execute("INSERT INTO comments(user_id,movie_id,text,created_at) VALUES (%s,%s,%s,%s) RETURNING id",(current_user["id"],movie_id,text.text,datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")))
+        cursor.execute("SELECT id FROM movies WHERE id = %s",(movie_id,))
+        ishave = cursor.fetchone()
+        if ishave is None:
+            raise HTTPException(status_code=404)
+        cursor.execute("INSERT INTO comments(user_id,movie_id,text,created_at) VALUES (%s,%s,%s,%s) RETURNING id",(current_user["id"],movie_id,text.text,datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")))
         comment_id = cursor.fetchone()[0]
         now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-        if current_user["role"] not in ("admin","super_admin"):
+        if current_user["role"] in ("super_admin","admin"):
+            cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
+                    (current_user["id"],"post","comment",comment_id,now))
+        else:
             cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
-                        (current_user["id"],"сomment",current_user["role"],now))
-            conn.commit()
-        cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
-                       (current_user["id"],"post","comment",comment_id,now))
+                    (current_user["id"],"post","comment",now))
         conn.commit()
         return{"id":comment_id,"movie_id":movie_id,"text":text.text}
-        
 
     except Exception:
         conn.rollback()
@@ -82,7 +85,7 @@ def CommentsListAll():
     finally:
         conn.close()
 
-def delete_yourself_comment(id,user_id,movie_id):
+def delete_yourself_comment(id,user_id,movie_id,role):
     conn = get_connection()
     try:
         cursor = conn.cursor()
@@ -91,6 +94,13 @@ def delete_yourself_comment(id,user_id,movie_id):
         if ishave is None:
             raise HTTPException(status_code=401)
         cursor.execute("DELETE FROM comments WHERE id = %s AND user_id = %s AND movie_id = %s",(id,user_id,movie_id))
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        if role in ("super_admin","admin"):
+            cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
+                    (user_id,"delete","yourself comment",id,now))
+        else:
+            cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
+                    (user_id,"delete","yourself comment",now))
         conn.commit()
         return{"id":id,"message":"Коммент удален"}
     except Exception:
@@ -99,7 +109,7 @@ def delete_yourself_comment(id,user_id,movie_id):
     finally:
         conn.close()
 
-def add_reaction(user_id,comment_id,reaction):
+def add_reaction(user_id,comment_id,reaction,role):
     conn = get_connection()
     try:
         cursor = conn.cursor()
@@ -108,6 +118,13 @@ def add_reaction(user_id,comment_id,reaction):
         if ishave is None:
             raise HTTPException(status_code=404)
         cursor.execute("INSERT INTO comments_reaction(user_id,comment_id,reaction) VALUES(%s,%s,%s) ON CONFLICT (user_id,comment_id) DO UPDATE SET reaction = EXCLUDED.reaction",(user_id,comment_id,reaction))
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        if role in ("super_admin","admin"):
+            cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
+                    (user_id,"add","reaction",comment_id,now))
+        else:
+            cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
+                    (user_id,"add","reaction",now))
         conn.commit()
         return{"message":"Реакция поставлена"}
     except HTTPException:
@@ -119,7 +136,7 @@ def add_reaction(user_id,comment_id,reaction):
     finally:
         conn.close()
 
-def delete_reaction(user_id,comment_id):
+def delete_reaction(user_id,comment_id,role):
     conn = get_connection()
     try:
         cursor = conn.cursor()
@@ -128,6 +145,13 @@ def delete_reaction(user_id,comment_id):
         if ishave is None:
             raise HTTPException(status_code=404)
         cursor.execute("DELETE FROM comments_reaction WHERE user_id = %s AND comment_id = %s",(user_id,comment_id))
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        if role in ("super_admin","admin"):
+            cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
+                    (user_id,"delete","reaction",comment_id,now))
+        else:
+            cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
+                    (user_id,"delete","reaction",now))
         conn.commit()
         return{"message":"Реакция удалена"}
     except HTTPException:

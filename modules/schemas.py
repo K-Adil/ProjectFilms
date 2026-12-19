@@ -31,7 +31,7 @@ class WatchProgressRequest(BaseModel):
     progress: int = Field(ge=0, le=100)
 
 class UpdateGenresMovieRequest(BaseModel):
-    genres: list[int] = Field(default_factory=list)
+    genres: list[int]
 
 class GenresInsertRequest(BaseModel):
     name: str = Field(min_length=1)

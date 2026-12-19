@@ -19,6 +19,8 @@ def CreateUserAdmin(admin_id,fullname,password,email):
         datanow = datetime.now(timezone.utc).strftime("%m-%d %H:%M")
         cursor.execute("INSERT INTO users(username, email, password, role,ban, created_at) VALUES (%s,%s,%s,%s,%s,%s) RETURNING id",(fullname,email,hashed_password,"admin",False,datanow))
         user_id = cursor.fetchone()[0]
+        cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
+                        (admin_id,"create","admin",user_id,datanow))
         conn.commit()
         return {
             "id": user_id,
@@ -42,9 +44,9 @@ def WatchLogsAdmin(admin_id):
         ishave = cursor.fetchone()
         if ishave is None:
             raise HTTPException(status_code=401, detail="Такого id не существует")
-        if ishave[0] not in ("super_admin","admin"):
+        if ishave[0] != "super_admin":
             raise HTTPException(status_code=401, detail="У вас нет прав")
-        cursor.execute("SELECT * FROM admin_logs ORDER BY created_at DESC")
+        cursor.execute("SELECT * FROM admin_logs ORDER BY id DESC")
         log = cursor.fetchall()
         return[{"admin_id": x[1], "action": x[2], "target_type" : x[3], "target_id": x[4], "created_at": x[5]} for x in log]
     except:
@@ -62,9 +64,45 @@ def WatchLogsUsers(admin_id):
             raise HTTPException(status_code=401, detail="Такого id не существует")
         if ishave[0] not in ("super_admin","admin"):
             raise HTTPException(status_code=401, detail="У вас нет прав")
-        cursor.execute("SELECT * FROM user_logs ORDER BY created_at DESC")
+        cursor.execute("SELECT * FROM user_logs ORDER BY id DESC")
         log = cursor.fetchall()
         return[{"user_id": x[1], "action": x[2], "target_type" : x[3], "created_at": x[4]} for x in log]
+    except:
+        raise
+    finally:
+        conn.close()
+
+def SearchWatchLogsUsers(admin_id,user_id):
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT role FROM users WHERE id = %s",(admin_id,))
+        ishave = cursor.fetchone()
+        if ishave is None:
+            raise HTTPException(status_code=401, detail="Такого id не существует")
+        if ishave[0] not in ("super_admin","admin"):
+            raise HTTPException(status_code=401, detail="У вас нет прав")
+        cursor.execute("SELECT * FROM user_logs WHERE user_id = %s ORDER BY id DESC",(user_id,))
+        log = cursor.fetchall()
+        return[{"user_id": x[1], "action": x[2], "target_type" : x[3], "created_at": x[4]} for x in log]
+    except:
+        raise
+    finally:
+        conn.close()
+
+def SearchWatchLogsAdmin(admin_id,user_id):
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT role FROM users WHERE id = %s",(admin_id,))
+        ishave = cursor.fetchone()
+        if ishave is None:
+            raise HTTPException(status_code=401, detail="Такого id не существует")
+        if ishave[0] != "super_admin":
+            raise HTTPException(status_code=401, detail="У вас нет прав")
+        cursor.execute("SELECT * FROM admin_logs WHERE admin_id = %s ORDER BY id DESC",(user_id,))
+        log = cursor.fetchall()
+        return[{"admin_id": x[1], "action": x[2], "target_type" : x[3], "target_id": x[4], "created_at": x[5]} for x in log]
     except:
         raise
     finally:
@@ -99,8 +137,8 @@ def get_admin_stast():
                "ratings":stast[2],
                "comments":stast[3],
                "blocked":stast[4],
-               "view":stast[5]}
+               "views":stast[5]}
     except Exception:
         raise HTTPException(status_code=400)
     finally:
-        cursor.close
+        conn.close()

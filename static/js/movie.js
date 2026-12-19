@@ -279,7 +279,7 @@ async function loadComments() {
                 el('div', c.created_at, 'muted'),
                 el('p', c.text)
             );
-            
+
             n.append(createCommentReactions(c.id));
 
             // Проверка принадлежности комментария
@@ -342,7 +342,7 @@ async function loadComments() {
                                     }
                                 ),
                                 {
-                                    method: 'PATCH',
+                                    method: 'DELETE',
                                     auth: true
                                 }
                             );

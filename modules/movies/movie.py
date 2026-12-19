@@ -10,11 +10,9 @@ def DeleteMovie(admin,movie_id):
         admin_data = cursor.fetchone()
         if admin_data is None:
             raise HTTPException(status_code=401, detail="Администратор не найден")
-
         admin_role = admin_data[0]
         if admin_role not in ("super_admin", "admin"):
             raise HTTPException(status_code=401, detail="У вас нет прав")
-
         cursor.execute("SELECT id from movies where id = %s",(movie_id,))
         ishave = cursor.fetchone()
         if ishave is None:
@@ -24,14 +22,14 @@ def DeleteMovie(admin,movie_id):
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
                     (admin,"Delete movie","movie",movie_id,now))
         conn.commit()
-        conn.commit()
+        return{"message":"Фильм удален","id":movie_id}
     except Exception:
         conn.rollback()
         raise
     finally:
         conn.close()
 
-def InsertNewMovies(admin,title,description,release_year,country,duration,poster_url,video_url):
+def InsertNewMovies(admin,title,description,release_year,country,duration,poster_url,video_url,genre_id:list[int]):
     conn = get_connection()
     try:
         cursor = conn.cursor()
@@ -47,6 +45,11 @@ def InsertNewMovies(admin,title,description,release_year,country,duration,poster
         cursor.execute("INSERT INTO movies(title, description, release_year, country,duration, created_at,poster_url,video_url) VALUES (%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id",
                        (title,description,release_year,country,duration,datanow,poster_url,video_url))
         movie_id = cursor.fetchone()[0]
+        for genre in set(genre_id):
+            cursor.execute("SELECT id FROM genres WHERE id = %s",(genre,))
+            if cursor.fetchone() is None:
+                raise HTTPException(status_code=404)
+            cursor.execute("INSERT INTO movies_genres(movie_id,genre_id) VALUES(%s,%s)",(movie_id,genre))
         now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
                        (admin,"insert","movie",movie_id,now))
@@ -86,7 +89,7 @@ def Statistic(movie_id):
         avgrating = i/total_count
         return {"avg_rating":round(avgrating,1),"users":len(ratings)}
     except Exception:
-        raise HTTPException(status_code=400)
+        raise 
     finally:
         conn.close()
 
@@ -125,10 +128,17 @@ def update_movies(movie_id, data ,admin):
         cursor = conn.cursor()
         cursor.execute("UPDATE movies SET title = %s, description = %s, release_year=%s,country=%s,duration=%s,video_url=%s,poster_url=%s WHERE id = %s RETURNING id",
                        (data.title,data.description,data.release_year,data.country,data.duration,data.video_url,data.poster_url, movie_id))
-        
         ishave = cursor.fetchone()
         if ishave is None:
             raise HTTPException(status_code=404, detail="Фильм не найден")
+        if "genre_ids" in data.model_fields_set:
+            for genre_id in set(data.genre_ids):
+                cursor.execute("SELECT id FROM genres WHERE id = %s",(genre_id,))
+                if cursor.fetchone() is None:
+                    raise HTTPException(status_code=404,detail="Жанр не найден")
+            cursor.execute("DELETE FROM movies_genres WHERE movie_id = %s",(movie_id,))
+            for genre_id in set(data.genre_ids):
+                cursor.execute("INSERT INTO movies_genres(movie_id, genre_id) VALUES (%s, %s)", (movie_id, genre_id))
         now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
         cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
                        (admin["id"],"update","movies",movie_id,now))
@@ -136,9 +146,6 @@ def update_movies(movie_id, data ,admin):
         return {"message":"Фильма обновлен","id":movie_id}
     except Exception:
         conn.rollback()
-        raise HTTPException(status_code=404)
-    except HTTPException:
-        conn.rollback()
-        raise HTTPException(status_code=400)
+        raise 
     finally:
         conn.close()

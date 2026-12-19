@@ -56,16 +56,24 @@ def LogOut(token,user):
         payload = jwt.decode(token,SECRET_KEY,algorithms=[ALGORITHM])
         expire = datetime.fromtimestamp(payload["exp"],timezone.utc)
         cursor.execute("INSERT INTO token_black(token,time_exp) VALUES (%s,%s)",(token,expire))
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        if user["role"] in ("super_admin","admin"):
+            cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
+                        (user["id"],"LogOut","account",user["id"],now))
+        else:
+            cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
+                        (user["id"],"LogOut","account",now))
         conn.commit()
         return{"message":"Вы вышли"}
+    except jwt.ExpiredSignatureError:
+        conn.rollback()
+        raise HTTPException(status_code=401, detail="токен просрочен")
     except jwt.InvalidTokenError:
+        conn.rollback()
         raise HTTPException(status_code=401, detail="Недействительный токен")
     except Exception:
         conn.rollback()
         raise
-    except jwt.ExpiredSignatureError:
-        conn.rollback()
-        raise HTTPException(status_code=401, detail="токен просрочен")
     finally:
         conn.close()
 
@@ -93,14 +101,13 @@ def Login(username,password):
             if ishave[3]:
                 raise HTTPException(status_code=401, detail="Ваш аккаунт заблокирован")
             token = CreateAccessToken(ishave[0],ishave[2])
-            if ishave[2] not in ("super_admin","admin"):
-                now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-                cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
-                        (ishave[0],"Login",ishave[2],now))
-                conn.commit()
             now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-            cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
-                    (ishave[0],"Login",ishave[2],0,now))
+            if ishave[2] in ("super_admin","admin"):
+                cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
+                        (ishave[0],"Login","account",ishave[0],now))
+            else:
+                cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
+                        (ishave[0],"Login","account",now))
             conn.commit()
             return {
                 "id": ishave[0],

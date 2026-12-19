@@ -180,3 +180,22 @@ def progress_insert(movie_id, data, user):
         conn.close()
 
 
+def search_user(user_id=None,username=None):
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        sql = "SELECT id,username,email,role,created_at,ban FROM users WHERE 1=1"
+        params = []
+        if user_id is not None:
+            sql += " AND id = %s"
+            params.append(user_id)
+        if username:
+            sql += " AND username ILIKE %s"
+            params.append(f"%{username}%")
+        cursor.execute(sql,params)
+        data = cursor.fetchall()
+        return [{"id":i[0],"username":i[1],"email":i[2],"role":i[3],"created_at":i[4],"ban":i[5]} for i in data]
+    except Exception:
+        raise
+    finally:
+        conn.close()
