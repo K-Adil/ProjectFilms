@@ -7,10 +7,10 @@ from modules.schemas import LoginRequest, RegisterRequest, CommentPostRequest, A
 from repository.classim import SearchFilm, FilterFilms, SortFilms, Pagination, CatalogFilms,Collection,select_progress,progress_insert,search_user
 from database.bd import create_table
 from core.autification import GetCurrectUser, LogOut, AdminVerify, SuperAdminVerify, Login, Register
-from modules.comments.comments import DeleteCommentUser,PostComment,CommentView, CommentsListAll, delete_yourself_comment, show_reactions, add_reaction, delete_reaction
+from modules.comments.comments import DeleteCommentUser,PostComment,CommentView, CommentsListAll, delete_yourself_comment, show_reactions, add_reaction, delete_reaction, ShowReports,ReportComment
 from modules.user.user import BanUser, ChangeRole, UnBanUser
 from modules.movies.movie import DeleteMovie, InsertNewMovies, ShowMovie, update_movies
-from modules.genre.genre import select_genres,select_all_genres,edit_to_movie_genre,insert_genre,delete_genres,update_genres,InsertGenresToMovie
+from modules.genre.genre import select_genres,select_all_genres,edit_to_movie_genre,insert_genre,delete_genres,update_genres
 from modules.ratings.rating import RatingsMovie
 from modules.admin.admin import WatchLogsAdmin, WatchLogsUsers, CreateUserAdmin, UserListAll, get_admin_stast,SearchWatchLogsUsers,SearchWatchLogsAdmin
 from modules.favorite_notfavorite.favorite import FavMovie
@@ -336,6 +336,7 @@ def GetGenres(movie_id:int):
         raise HTTPException(status_code=400,detail=str(e))
     except HTTPException:
         raise
+
 @app.get("/genres")
 def GetAllGenres():
     try:
@@ -430,3 +431,21 @@ def GetSearchUsers(user_id:int|None=None,username:str|None=None,admin = Depends(
     except Exception as s:
         raise s
 
+@app.get("/admin/comments/report")
+def GetAllReports(admin = Depends(AdminVerify)):
+    if admin is None:
+        raise HTTPException(status_code=401)
+    try:
+        return ShowReports()
+    except Exception as s:
+        raise s
+
+@app.put("/comments/report")
+def PutReactionComment(comment_id:int, data = Depends(GetCurrectUser)):
+    if data is None:
+        raise HTTPException(status_code=401)
+    try:
+        return ReportComment(comment_id,data)
+    except Exception as s:
+        raise s
+    

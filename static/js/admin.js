@@ -412,6 +412,7 @@ async function loadTab() {
         genres: 'adminGenres',
         users: 'adminUsers',
         comments: 'adminComments',
+        reports: 'adminReports',
         userlogs: 'userLogs',
         adminlogs: 'adminLogs'
     }[section];
@@ -639,7 +640,47 @@ async function loadTab() {
                 )
             ]);
         }
+        // ЖАЛОБЫ
 
+else if (section === 'reports') {
+
+    rows = await api('/admin/comments/report', {
+        method: 'GET',
+        auth: true
+    });
+
+    if (n !== epoch) {
+        return;
+    }
+
+    table(target, rows, [
+
+        ['id', 'ID жалобы'],
+        ['user_id', 'ID отправителя'],
+        ['username', 'Отправитель'],
+        ['comment_id', 'ID комментария'],
+        ['comment_text', 'Комментарий'],
+        ['author_id', 'ID автора'],
+        ['author_username', 'Автор'],
+        ['movie_id', 'ID фильма']
+
+    ], r => [
+
+        button('Открыть фильм', () => {
+
+            window.location.href =
+                `/movie?id=${r.movie_id}`;
+
+        }),
+
+        button(
+            'Удалить комментарий',
+            () => deleteComment(r.comment_id),
+            'danger'
+        )
+
+    ]);
+}
 
         // ЛОГИ ПОЛЬЗОВАТЕЛЕЙ
 
@@ -786,6 +827,7 @@ function gate() {
             'adminGenres',
             'adminUsers',
             'adminComments',
+            'adminReports',
             'userLogs',
             'adminLogs',
             'stats'

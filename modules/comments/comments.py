@@ -77,7 +77,7 @@ def CommentsListAll():
     conn = get_connection()
     try:
         cursor = conn.cursor()
-        cursor.execute("SELECT c.id,m.title,u.username,c.text,c.created_at FROM comments c JOIN users u ON u.id = c.user_id JOIN movies m ON m.id = c.movie_id")
+        cursor.execute("SELECT c.id,m.title,u.username,c.text,c.created_at FROM comments c JOIN users u ON u.id = c.user_id JOIN movies m ON m.id = c.movie_id ORDER BY c.id DESC")
         users = cursor.fetchall()
         return [{"id":i[0],"movie_title":i[1],"username":i[2],"text":i[3],"created_at":i[4]} for i in users]
     except Exception:
@@ -172,5 +172,42 @@ def show_reactions(comment_id):
         return {"comment_id":comment_id,"likes":data[0],"dislikes":data[1]}
     except Exception:
         raise HTTPException(status_code=400)
+    finally:
+        conn.close()
+
+def ReportComment(comment_id,current_user):
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT id FROM comments WHERE id = %s",(comment_id,))
+        ishave = cursor.fetchone()
+        if ishave is None:
+            raise HTTPException(status_code=404)
+        cursor.execute("INSERT INTO report_comment(user_id,comment_id) VALUES (%s,%s) ON CONFLICT (user_id,comment_id) DO NOTHING RETURNING id",(current_user["id"],comment_id))
+        report = cursor.fetchone()
+        if report is None:
+            raise HTTPException(status_code=409, detail="Вы уже кинули репорт на этот коммент")
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        if current_user["role"] in ("super_admin","admin"):
+            cursor.execute("INSERT INTO admin_logs(admin_id,action,target_type,target_id,created_at) VALUES(%s,%s,%s,%s,%s)",
+                    (current_user["id"],"report","comment",comment_id,now))
+        else:
+            cursor.execute("INSERT INTO user_logs(user_id,action,target_type,created_at) VALUES(%s,%s,%s,%s)",
+                    (current_user["id"],"report","comment",now))
+        conn.commit()
+        return{"id":report[0],"user_id":current_user["id"],"comment_id":comment_id}
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+def ShowReports():
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT r.id,r.user_id,u.username,r.comment_id,c.text,c.user_id,author.username,c.movie_id FROM report_comment r JOIN comments c ON r.comment_id = c.id JOIN users u ON u.id = r.user_id JOIN users author ON author.id = c.user_id ORDER BY r.id DESC")
+        reports = cursor.fetchall()
+        return [{"id": i[0],"user_id": i[1],"username": i[2],"comment_id": i[3],"comment_text": i[4],"author_id": i[5],"author_username": i[6],"movie_id": i[7]}for i in reports]
     finally:
         conn.close()

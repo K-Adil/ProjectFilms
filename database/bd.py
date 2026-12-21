@@ -102,6 +102,12 @@ def create_table():
             comment_id INTEGER NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
             reaction INT NOT NULL CHECK (reaction IN (1 , -1)),
             UNIQUE(user_id,comment_id))""")
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS report_comment(
+            id SERIAL PRIMARY KEY,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            comment_id INTEGER NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+            UNIQUE(user_id,comment_id))""")
         
         conn.commit()
     except Exception:

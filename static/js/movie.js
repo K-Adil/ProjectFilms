@@ -295,6 +295,63 @@ async function loadComments() {
             );
 
             // Кнопка удаления для автора и администратора
+            // Отправка жалобы на комментарий
+
+if (user && !isOwner) {
+
+    const reportButton = el(
+        'button',
+        '⚑ Пожаловаться',
+        'reaction-btn report-btn'
+    );
+
+    reportButton.type = 'button';
+
+    reportButton.onclick = async () => {
+
+        if (!confirm('Пожаловаться на комментарий?')) {
+            return;
+        }
+
+        reportButton.disabled = true;
+
+        try {
+
+            await api(
+                query('/comments/report', {
+                    comment_id: c.id
+                }),
+                {
+                    method: 'PUT',
+                    auth: true
+                }
+            );
+
+            reportButton.textContent = '✓ Жалоба отправлена';
+
+            toast('Жалоба отправлена');
+
+        }
+        catch (e) {
+
+            if (e.status === 409) {
+
+                reportButton.textContent = 'Жалоба уже отправлена';
+
+            }
+            else {
+
+                reportButton.disabled = false;
+
+            }
+
+            toast(e.message, true);
+        }
+    };
+
+    n.querySelector('.comment-reactions')
+        .append(reportButton);
+}
 
             if (isOwner || isAdmin()) {
 

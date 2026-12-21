@@ -10,7 +10,7 @@ class RegisterRequest(BaseModel):
     password: str = Field(min_length=8)
 
 class CommentPostRequest(BaseModel):
-    text: str = Field(min_length=1, max_length=3000)
+    text: str = Field(min_length=1, max_length=300)
 
 class AdminCreaterRequest(BaseModel):
     email: EmailStr
@@ -20,8 +20,8 @@ class AdminCreaterRequest(BaseModel):
 class InsertNewMovieRequest(BaseModel):
     title: str = Field(min_length=1,max_length=40)
     description: str = Field(min_length=3)
-    release_year: int
-    country: str
+    release_year: int 
+    country: str = Field(min_length=3)
     duration: int
     poster_url: str
     video_url: str
