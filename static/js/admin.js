@@ -72,9 +72,6 @@ function table(target, rows, columns, actions) {
         tr.append(el('th', label));
     }
 
-    if (actions) {
-        tr.append(el('th', 'Действия'));
-    }
 
     head.append(tr);
     t.append(head);
@@ -656,28 +653,12 @@ else if (section === 'reports') {
     table(target, rows, [
 
         ['id', 'ID жалобы'],
-        ['user_id', 'ID отправителя'],
         ['username', 'Отправитель'],
         ['comment_id', 'ID комментария'],
         ['comment_text', 'Комментарий'],
-        ['author_id', 'ID автора'],
-        ['author_username', 'Автор'],
-        ['movie_id', 'ID фильма']
+        ['author_username', 'Автор']
 
     ], r => [
-
-        button('Открыть фильм', () => {
-
-            window.location.href =
-                `/movie?id=${r.movie_id}`;
-
-        }),
-
-        button(
-            'Удалить комментарий',
-            () => deleteComment(r.comment_id),
-            'danger'
-        )
 
     ]);
 }

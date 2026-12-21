@@ -208,6 +208,6 @@ def ShowReports():
         cursor = conn.cursor()
         cursor.execute("SELECT r.id,r.user_id,u.username,r.comment_id,c.text,c.user_id,author.username,c.movie_id FROM report_comment r JOIN comments c ON r.comment_id = c.id JOIN users u ON u.id = r.user_id JOIN users author ON author.id = c.user_id ORDER BY r.id DESC")
         reports = cursor.fetchall()
-        return [{"id": i[0],"user_id": i[1],"username": i[2],"comment_id": i[3],"comment_text": i[4],"author_id": i[5],"author_username": i[6],"movie_id": i[7]}for i in reports]
+        return [{"id": i[0],"user_id": i[1],"username": i[2],"comment_id": i[3],"comment_text": i[4],"author_id": i[5],"author_username": i[6]}for i in reports]
     finally:
         conn.close()
